@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Luzon Fare Calculator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+          colors: {
+            navy: '#0F172A',
+            emeraldPH: '#059669',
+            amberPH: '#D97706'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #F8FAFC; color: #0F172A; }
+    .leaflet-container { font-family: 'Inter', system-ui, sans-serif; z-index: 1; }
+    .tab-active { background: #0F172A; color: #FFFFFF; }
+    .tab-idle { background: transparent; color: #475569; }
+    .tab-idle:hover { background: #E2E8F0; color: #0F172A; }
+    .autocomplete-list { z-index: 1000; }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { opacity: 1; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center shrink-0">
+          <i data-lucide="route" class="w-5 h-5 text-emerald-400"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">Luzon Fare Calculator</h1>
+          <p class="text-[11px] sm:text-xs text-slate-300 truncate" id="scopeSubtitle">Mainland Luzon + Metro Manila + Bicol</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1 bg-slate-800 p-1 rounded-xl shrink-0" aria-label="Primary">
+        <button id="navCalc" type="button" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-white text-slate-900">
+          <i data-lucide="calculator" class="w-4 h-4"></i>
+          <span>Calculator</span>
+        </button>
+        <button id="navHistory" type="button" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-slate-300 hover:text-white">
+          <i data-lucide="history" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">History</span>
+          <span id="historyBadge" class="px-1.5 py-0.5 text-[10px] rounded-full bg-slate-700 text-slate-200">0</span>
+        </button>
+        <button id="navSettings" type="button" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-slate-300 hover:text-white">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Settings</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Toast notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 text-white text-sm px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2.5">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+    <span id="toastMsg">OK</span>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6">
+
+    <!-- ==================== VIEW 1: CALCULATOR ==================== -->
+    <section id="viewCalc" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- Left Column: Inputs -->
+      <div class="lg:col-span-5 space-y-4">
+
+        <!-- Location Error Banner (Exact requested wording) -->
+        <div id="luzonErrorBanner" class="hidden bg-red-50 border border-red-300 text-red-900 rounded-2xl p-4 shadow-sm">
+          <div class="flex items-start gap-3">
+            <div class="w-8 h-8 rounded-lg bg-red-100 flex items-center justify-center shrink-0 mt-0.5">
+              <i data-lucide="shield-alert" class="w-5 h-5 text-red-600"></i>
+            </div>
+            <div class="space-y-1 text-sm">
+              <p class="font-bold text-red-800">Luzon-only ang calculator na ito.</p>
+              <p class="text-red-700">Pumili lamang ng pickup at destination na nasa Luzon.</p>
+              <p id="luzonErrorDetail" class="text-xs text-red-600 pt-1"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Route Inputs Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wide flex items-center gap-2">
+              <i data-lucide="map-pin" class="w-4 h-4 text-emerald-600"></i>
+              Ruta (Pickup &amp; Destination)
+            </h2>
+            <button id="swapBtn" type="button" title="Palitan ang pickup at destination" class="text-xs font-medium text-slate-600 hover:text-slate-900 flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 transition">
+              <i data-lucide="arrow-up-down" class="w-3.5 h-3.5"></i> Swap
+            </button>
+          </div>
+
+          <!-- Pickup Input -->
+          <div class="relative">
+            <div class="flex items-center justify-between mb-1">
+              <label for="pickupInput" class="text-xs font-semibold text-slate-700">Pickup Location</label>
+              <button id="useGpsBtn" type="button" class="text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 flex items-center gap-1">
+                <i data-lucide="locate-fixed" class="w-3.5 h-3.5"></i> Current Location
+              </button>
+            </div>
+            <div class="relative">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 absolute left-3 top-1/2 -translate-y-1/2"></span>
+              <input id="pickupInput" type="text" autocomplete="off"
+                placeholder="Halimbawa: Baguio, Pampanga, Batangas, Manila"
+                class="w-full pl-8 pr-9 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 bg-slate-50 focus:bg-white transition" />
+              <button id="clearPickup" type="button" aria-label="Clear pickup" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <div id="pickupMeta" class="mt-1 flex items-center justify-between gap-2 text-[11px] text-slate-500"></div>
+            <ul id="pickupSuggestions" class="autocomplete-list hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-60 overflow-y-auto divide-y divide-slate-100"></ul>
+          </div>
+
+          <!-- Destination Input -->
+          <div class="relative">
+            <div class="flex items-center justify-between mb-1">
+              <label for="destInput" class="text-xs font-semibold text-slate-700">Destination</label>
+              <span id="clickMapHint" class="text-[11px] text-slate-500">Pwede ring i-click ang mapa</span>
+            </div>
+            <div class="relative">
+              <span class="w-2.5 h-2.5 rounded-full bg-red-500 absolute left-3 top-1/2 -translate-y-1/2"></span>
+              <input id="destInput" type="text" autocomplete="off"
+                placeholder="Halimbawa: Clark, Tagaytay, Subic, Bicol"
+                class="w-full pl-8 pr-9 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 bg-slate-50 focus:bg-white transition" />
+              <button id="clearDest" type="button" aria-label="Clear destination" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <div id="destMeta" class="mt-1 flex items-center justify-between gap-2 text-[11px] text-slate-500"></div>
+            <ul id="destSuggestions" class="autocomplete-list hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-60 overflow-y-auto divide-y divide-slate-100"></ul>
+          </div>
+
+          <!-- Quick Destinations -->
+          <div class="space-y-1.5">
+            <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Mabilisang Destination</p>
+            <div id="quickDestChips" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- Coordinate Validation Tester (Collapsible) -->
+          <details class="group pt-1 border-t border-slate-100">
+            <summary class="cursor-pointer text-[11px] font-semibold text-slate-600 hover:text-slate-900 flex items-center justify-between py-1 list-none">
+              <span class="flex items-center gap-1.5">
+                <i data-lucide="crosshair" class="w-3.5 h-3.5 text-slate-500"></i>
+                Test Coordinates / Visayas-Mindanao Block
+              </span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 group-open:rotate-180 transition"></i>
+            </summary>
+            <div class="mt-2 space-y-2.5 bg-slate-50 rounded-xl p-3 border border-slate-200">
+              <div class="flex flex-wrap gap-1.5 items-center">
+                <span class="text-[11px] text-slate-500 font-medium">Subukan (blocked):</span>
+                <button type="button" data-test-city="Cebu City" class="text-[11px] px-2 py-0.5 rounded-md bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 font-medium">Cebu</button>
+                <button type="button" data-test-city="Iloilo City" class="text-[11px] px-2 py-0.5 rounded-md bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 font-medium">Iloilo</button>
+                <button type="button" data-test-city="Davao City" class="text-[11px] px-2 py-0.5 rounded-md bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 font-medium">Davao</button>
+              </div>
+              <div class="grid grid-cols-12 gap-2">
+                <input id="customLat" type="number" step="0.0001" placeholder="Lat (hal. 10.293)" class="col-span-5 px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
+                <input id="customLng" type="number" step="0.0001" placeholder="Lng (hal. 123.902)" class="col-span-5 px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
+                <button id="applyCustomCoord" type="button" class="col-span-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-lg py-1.5">Set</button>
+              </div>
+              <p class="text-[10px] text-slate-500">I-validate ng app ang latitude at longitude gamit ang Mainland Luzon boundary polygon.</p>
+            </div>
+          </details>
+        </div>
+
+        <!-- Trip Rules & Manual Fees Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
+          <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wide flex items-center gap-2">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4 text-amber-600"></i>
+            Uri ng Biyahe at Manual Fees
+          </h2>
+
+          <!-- One Ride vs Balikan -->
+          <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+            <button id="btnOneWay" type="button" class="py-2 rounded-lg text-sm font-semibold transition bg-white text-slate-900 shadow-sm">
+              One Ride (1×)
+            </button>
+            <button id="btnRoundTrip" type="button" class="py-2 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900">
+              Balikan (2×)
+            </button>
+          </div>
+
+          <!-- Manual Distance Override -->
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <label for="overrideToggle" class="text-xs font-semibold text-slate-700 flex items-center gap-2 cursor-pointer">
+                <input id="overrideToggle" type="checkbox" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" />
+                Manual distance override (one-way km)
+              </label>
+              <span id="autoDistBadge" class="text-[11px] text-slate-500">Auto: -- km</span>
+            </div>
+            <div id="overrideInputWrap" class="hidden flex items-center gap-2">
+              <input id="manualDistInput" type="number" min="1" step="0.1" placeholder="Ilagay ang actual km" class="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
+              <span class="text-xs font-semibold text-slate-600">km (one-way)</span>
+            </div>
+          </div>
+
+          <!-- Manual Fee Inputs Grid -->
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="driverFeeInput" class="block text-xs font-semibold text-slate-700 mb-1">Driver Fee (₱)</label>
+              <input id="driverFeeInput" type="number" min="0" step="10" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
+            </div>
+            <div>
+              <label for="tollFeeInput" class="block text-xs font-semibold text-slate-700 mb-1">Actual Toll / RFID (₱)</label>
+              <input id="tollFeeInput" type="number" min="0" step="10" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
+            </div>
+            <div>
+              <label for="parkingFeeInput" class="block text-xs font-semibold text-slate-700 mb-1">Parking / Entry Fee (₱)</label>
+              <input id="parkingFeeInput" type="number" min="0" step="10" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
+            </div>
+            <div>
+              <label for="helperFeeInput" class="block text-xs font-semibold text-slate-700 mb-1">Helper Fee (₱)</label>
+              <input id="helperFeeInput" type="number" min="0" step="10" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
+            </div>
+            <div>
+              <label for="permitFeeInput" class="block text-xs font-semibold text-slate-700 mb-1">Special Permits (₱)</label>
+              <input id="permitFeeInput" type="number" min="0" step="10" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
+            </div>
+            <div id="ferryFeeWrap" class="hidden">
+              <label for="ferryFeeInput" class="block text-xs font-semibold text-sky-700 mb-1">Ferry Fee (₱)</label>
+              <input id="ferryFeeInput" type="number" min="0" step="50" class="w-full px-3 py-2 text-sm border border-sky-300 rounded-xl bg-sky-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/40" />
+            </div>
+          </div>
+
+          <!-- Expressway Reference Chips -->
+          <div class="pt-1">
+            <p class="text-[11px] font-semibold text-slate-500 mb-1.5">Toll Roads na maaaring daanan (manual input):</p>
+            <div id="tollTags" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Map + Summary & Breakdown -->
+      <div class="lg:col-span-7 space-y-4">
+
+        <!-- Interactive Map Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="px-4 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span id="routeSourceBadge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Valid Luzon Route
+              </span>
+              <span id="distanceModeNote" class="text-[11px] text-slate-500">Kinukuha ang road distance…</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] text-slate-500">Map click sets:</span>
+              <button id="mapPickPickup" type="button" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-300">Pickup</button>
+              <button id="mapPickDest" type="button" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200">Dest</button>
+            </div>
+          </div>
+          <div id="map" class="w-full h-[320px] sm:h-[360px]"></div>
+        </div>
+
+        <!-- Final Total Hero Card -->
+        <div id="resultCard" class="bg-slate-900 text-white rounded-2xl shadow-md p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wider text-emerald-400" id="tripTypeLabel">Total Fare · One Ride</p>
+              <p class="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1" id="grandTotal">₱0.00</p>
+              <p class="text-xs text-slate-300 mt-1" id="routeLabelSummary">-- → --</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="copyQuoteBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center gap-1.5 transition">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Kopyahin Quote
+              </button>
+              <button id="saveHistoryBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1.5 transition">
+                <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i> I-save sa History
+              </button>
+            </div>
+          </div>
+
+          <!-- Location Labels (Exact format from user plan) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-slate-800 text-xs">
+            <div class="bg-slate-800/70 rounded-xl p-3">
+              <p class="text-slate-400 font-semibold uppercase text-[10px]">Pickup</p>
+              <p id="resPickupLabel" class="font-semibold text-white mt-0.5">—</p>
+              <p id="resPickupRegion" class="text-slate-400 text-[11px] mt-0.5">—</p>
+            </div>
+            <div class="bg-slate-800/70 rounded-xl p-3">
+              <p class="text-slate-400 font-semibold uppercase text-[10px]">Destination</p>
+              <p id="resDestLabel" class="font-semibold text-white mt-0.5">—</p>
+              <p id="resDestRegion" class="text-slate-400 text-[11px] mt-0.5">—</p>
+            </div>
+          </div>
+
+          <!-- Quick Metric Strip -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+            <div class="bg-slate-800/50 rounded-xl py-2.5 px-2">
+              <p class="text-[10px] text-slate-400 uppercase font-semibold">Billable Dist.</p>
+              <p id="metricDist" class="text-sm font-bold text-white mt-0.5">0 km</p>
+            </div>
+            <div class="bg-slate-800/50 rounded-xl py-2.5 px-2">
+              <p class="text-[10px] text-slate-400 uppercase font-semibold">Diesel Needed</p>
+              <p id="metricLiters" class="text-sm font-bold text-white mt-0.5">0.0 L</p>
+            </div>
+            <div class="bg-slate-800/50 rounded-xl py-2.5 px-2">
+              <p class="text-[10px] text-slate-400 uppercase font-semibold">Rate / km</p>
+              <p id="metricRatePerKm" class="text-sm font-bold text-amber-400 mt-0.5">₱4.00</p>
+            </div>
+            <div class="bg-slate-800/50 rounded-xl py-2.5 px-2">
+              <p class="text-[10px] text-slate-400 uppercase font-semibold">Cost / km</p>
+              <p id="metricCostPerKm" class="text-sm font-bold text-emerald-400 mt-0.5">₱0.00</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Breakdown Table + Chart -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+          <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wide mb-3 flex items-center gap-2">
+            <i data-lucide="receipt" class="w-4 h-4 text-slate-700"></i>
+            Detalyadong Breakdown
+          </h3>
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+            <div class="md:col-span-7">
+              <table class="w-full text-sm">
+                <tbody id="breakdownRows" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+            <div class="md:col-span-5">
+              <div class="relative h-56 w-full">
+                <canvas id="breakdownChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: HISTORY ==================== -->
+    <section id="viewHistory" class="hidden max-w-4xl mx-auto space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Trip History</h2>
+          <p class="text-xs text-slate-500">Mga na-save mong calculation (naka-save sa browser storage mo).</p>
+        </div>
+        <button id="clearHistoryBtn" type="button" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 flex items-center gap-1.5">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Clear All
+        </button>
+      </div>
+      <div id="historyContainer" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== VIEW 3: SETTINGS ==================== -->
+    <section id="viewSettings" class="hidden max-w-3xl mx-auto space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-5">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Vehicle &amp; Diesel Settings</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Default diesel price ay ₱56.74/L (Manila reference, Dec 18, 2026). Maaari mong palitan anumang oras.</p>
+        </div>
+
+        <!-- Vehicle Efficiency Presets -->
+        <div class="space-y-2">
+          <p class="text-xs font-semibold text-slate-700">Mabilisang Preset ng Sasakyan (km/L)</p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <button type="button" data-veh-kml="12" class="veh-preset px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:border-emerald-400 hover:bg-emerald-50 text-left transition">
+              <p class="text-xs font-bold text-slate-800">Sedan / UV</p>
+              <p class="text-[11px] text-slate-500">12 km/L</p>
+            </button>
+            <button type="button" data-veh-kml="10" class="veh-preset px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:border-emerald-400 hover:bg-emerald-50 text-left transition">
+              <p class="text-xs font-bold text-slate-800">Van / Hiace</p>
+              <p class="text-[11px] text-slate-500">10 km/L</p>
+            </button>
+            <button type="button" data-veh-kml="9" class="veh-preset px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:border-emerald-400 hover:bg-emerald-50 text-left transition">
+              <p class="text-xs font-bold text-slate-800">L300 / FB</p>
+              <p class="text-[11px] text-slate-500">9 km/L</p>
+            </button>
+            <button type="button" data-veh-kml="5" class="veh-preset px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:border-emerald-400 hover:bg-emerald-50 text-left transition">
+              <p class="text-xs font-bold text-slate-800">Wing Van</p>
+              <p class="text-[11px] text-slate-500">5 km/L</p>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="setDieselPrice" class="block text-xs font-semibold text-slate-700 mb-1">Presyo ng Diesel (₱ / Liter)</label>
+            <input id="setDieselPrice" type="number" min="1" step="0.01" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-slate-50 focus:bg-white focus:ring-2 focus:ring-emerald-500/40" />
+          </div>
+          <div>
+            <label for="setKmPerLiter" class="block text-xs font-semibold text-slate-700 mb-1">Konsumo ng Sasakyan (km / Liter)</label>
+            <input id="setKmPerLiter" type="number" min="1" step="0.1" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-slate-50 focus:bg-white focus:ring-2 focus:ring-emerald-500/40" />
+          </div>
+          <div>
+            <label for="setDistanceRate" class="block text-xs font-semibold text-slate-700 mb-1">Distance Fee (₱ / km)</label>
+            <input id="setDistanceRate" type="number" min="0" step="0.5" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-slate-50 focus:bg-white focus:ring-2 focus:ring-emerald-500/40" />
+          </div>
+          <div>
+            <label for="setBufferPct" class="block text-xs font-semibold text-slate-700 mb-1">Diesel Buffer (%)</label>
+            <input id="setBufferPct" type="number" min="0" max="50" step="1" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-slate-50 focus:bg-white focus:ring-2 focus:ring-emerald-500/40" />
+          </div>
+          <div>
+            <label for="setDefaultDriver" class="block text-xs font-semibold text-slate-700 mb-1">Default Driver Fee (₱)</label>
+            <input id="setDefaultDriver" type="number" min="0" step="50" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-slate-50 focus:bg-white focus:ring-2 focus:ring-emerald-500/40" />
+          </div>
+        </div>
+
+        <!-- Optional MIMAROPA Module Toggle -->
+        <div class="pt-4 border-t border-slate-200 flex items-start justify-between gap-4">
+          <div>
+            <p class="text-sm font-bold text-slate-900">Optional Module: MIMAROPA &amp; Ferry</p>
+            <p class="text-xs text-slate-500 mt-0.5">Kapag naka-on, papayagan ang mga isla tulad ng Palawan (Puerto Princesa) at lalabas ang manual input para sa Ferry Fee.</p>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0 mt-1">
+            <input id="setMimaropaToggle" type="checkbox" class="sr-only peer" />
+            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-sky-600"></div>
+          </label>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <button id="resetSettingsBtn" type="button" class="text-xs font-semibold text-slate-600 hover:text-slate-900 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200">
+            I-reset sa Default
+          </button>
+          <button id="saveSettingsBtn" type="button" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-white">
+            I-save ang Settings
+          </button>
+        </div>
+      </div>
+
+      <!-- Coverage Reference Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+        <h3 class="text-sm font-bold text-slate-900">Geographic Scope Reference</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+            <p class="font-bold text-emerald-800 mb-1">Kasama (Automatic)</p>
+            <p class="text-emerald-700 leading-relaxed">Metro Manila / NCR, Ilocos Region, Cagayan Valley, Central Luzon, CALABARZON, Bicol Region, at Cordillera Administrative Region (CAR).</p>
+          </div>
+          <div class="bg-red-50 border border-red-200 rounded-xl p-3">
+            <p class="font-bold text-red-800 mb-1">Hindi Kasama</p>
+            <p class="text-red-700 leading-relaxed">Visayas, Mindanao, at ibang bansa. Ang MIMAROPA ay optional module dahil sa ferry routes.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. GROUNDED LOCATION DATABASE & LUZON BOUNDARY POLYGON
+    // =========================================================================
+    const LUZON_POLYGON = [
+      [18.68, 120.42], [18.68, 122.45], [17.05, 122.60], [15.80, 121.85],
+      [14.95, 122.25], [14.30, 122.90], [14.00, 123.55], [13.60, 124.50],
+      [12.48, 124.22], [12.42, 123.58], [12.90, 123.15], [13.28, 122.60],
+      [13.55, 121.55], [13.58, 120.55], [14.25, 120.52], [14.35, 120.32],
+      [14.82, 119.95], [15.95, 119.70], [16.65, 120.18], [17.65, 120.22]
+    ];
+
+    // All coordinates sourced from tool outputs in this session
+    const CITIES = [
+      // Metro Manila / NCR
+      { id: 'manila', name: 'Manila', province: 'Metro Manila', region: 'NCR', group: 'luzon', lat: 14.5958, lng: 120.9772, quickLabel: 'Manila' },
+      { id: 'makati', name: 'Makati City', province: 'Metro Manila', region: 'NCR', group: 'luzon', lat: 14.5500, lng: 121.0300 },
+      { id: 'qc', name: 'Quezon City', province: 'Metro Manila', region: 'NCR', group: 'luzon', lat: 14.6500, lng: 121.0475 },
+      { id: 'taguig', name: 'Taguig City', province: 'Metro Manila', region: 'NCR', group: 'luzon', lat: 14.5167, lng: 121.0500 },
+      { id: 'pasig', name: 'Pasig City', province: 'Metro Manila', region: 'NCR', group: 'luzon', lat: 14.5605, lng: 121.0765 },
+      // Central Luzon
+      { id: 'sjdm', name: 'San Jose del Monte', province: 'Bulacan', region: 'Central Luzon', group: 'luzon', lat: 14.8131, lng: 121.0464 },
+      { id: 'marilao', name: 'Marilao', province: 'Bulacan', region: 'Central Luzon', group: 'luzon', lat: 14.7581, lng: 120.9481 },
+      { id: 'angeles', name: 'Angeles City', province: 'Pampanga', region: 'Central Luzon', group: 'luzon', lat: 15.1500, lng: 120.5800 },
+      { id: 'clark', name: 'Clark Freeport', province: 'Pampanga', region: 'Central Luzon', group: 'luzon', lat: 15.1874, lng: 120.5503, quickLabel: 'Clark' },
+      { id: 'subic', name: 'Subic Bay Freeport', province: 'Zambales', region: 'Central Luzon', group: 'luzon', lat: 14.8159, lng: 120.2742, quickLabel: 'Subic' },
+      { id: 'olongapo', name: 'Olongapo City', province: 'Zambales', region: 'Central Luzon', group: 'luzon', lat: 14.8333, lng: 120.2833 },
+      { id: 'tarlac', name: 'Tarlac City', province: 'Tarlac', region: 'Central Luzon', group: 'luzon', lat: 15.4869, lng: 120.5900 },
+      { id: 'cabanatuan', name: 'Cabanatuan City', province: 'Nueva Ecija', region: 'Central Luzon', group: 'luzon', lat: 15.4908, lng: 120.9678 },
+      { id: 'baler', name: 'Baler', province: 'Aurora', region: 'Central Luzon', group: 'luzon', lat: 15.7393, lng: 121.5769 },
+      // CALABARZON
+      { id: 'tagaytay', name: 'Tagaytay City', province: 'Cavite', region: 'CALABARZON', group: 'luzon', lat: 14.1153, lng: 120.9621, quickLabel: 'Tagaytay' },
+      { id: 'dasmarinas', name: 'Dasmariñas', province: 'Cavite', region: 'CALABARZON', group: 'luzon', lat: 14.3294, lng: 120.9367 },
+      { id: 'calamba', name: 'Calamba', province: 'Laguna', region: 'CALABARZON', group: 'luzon', lat: 14.2167, lng: 121.1667 },
+      { id: 'santarosa', name: 'Santa Rosa', province: 'Laguna', region: 'CALABARZON', group: 'luzon', lat: 14.3167, lng: 121.1167 },
+      { id: 'antipolo', name: 'Antipolo', province: 'Rizal', region: 'CALABARZON', group: 'luzon', lat: 14.5886, lng: 121.1757 },
+      { id: 'batangas', name: 'Batangas City', province: 'Batangas', region: 'CALABARZON', group: 'luzon', lat: 13.7558, lng: 121.0582, quickLabel: 'Batangas' },
+      { id: 'lipa', name: 'Lipa City', province: 'Batangas', region: 'CALABARZON', group: 'luzon', lat: 13.9411, lng: 121.1622 },
+      { id: 'lucena', name: 'Lucena City', province: 'Quezon', region: 'CALABARZON', group: 'luzon', lat: 13.9348, lng: 121.6127 },
+      // CAR & Ilocos
+      { id: 'baguio', name: 'Baguio City', province: 'Benguet', region: 'CAR', group: 'luzon', lat: 16.4172, lng: 120.5910, quickLabel: 'Baguio' },
+      { id: 'laoag', name: 'Laoag City', province: 'Ilocos Norte', region: 'Ilocos Region', group: 'luzon', lat: 18.1978, lng: 120.5957 },
+      // Bicol Region
+      { id: 'naga', name: 'Naga City', province: 'Camarines Sur', region: 'Bicol Region', group: 'luzon', lat: 13.6232, lng: 123.1841 },
+      { id: 'legazpi', name: 'Legazpi City', province: 'Albay', region: 'Bicol Region', group: 'luzon', lat: 13.1391, lng: 123.7438, quickLabel: 'Bicol' },
+      { id: 'sorsogon', name: 'Sorsogon City', province: 'Sorsogon', region: 'Bicol Region', group: 'luzon', lat: 12.8178, lng: 123.8805 },
+      // Optional MIMAROPA (ferry-based)
+      { id: 'palawan', name: 'Puerto Princesa', province: 'Palawan', region: 'MIMAROPA', group: 'mimaropa', lat: 9.7400, lng: 118.7440 },
+      // Blocked Visayas & Mindanao (for validation testing)
+      { id: 'cebu', name: 'Cebu City', province: 'Cebu', region: 'Visayas', group: 'blocked', lat: 10.2930, lng: 123.9020 },
+      { id: 'iloilo', name: 'Iloilo City', province: 'Iloilo', region: 'Visayas', group: 'blocked', lat: 10.7000, lng: 122.5667 },
+      { id: 'bacolod', name: 'Bacolod City', province: 'Negros Occidental', region: 'Visayas', group: 'blocked', lat: 10.6677, lng: 122.9533 },
+      { id: 'davao', name: 'Davao City', province: 'Davao del Sur', region: 'Mindanao', group: 'blocked', lat: 7.0662, lng: 125.6094 },
+      { id: 'cdo', name: 'Cagayan de Oro', province: 'Misamis Oriental', region: 'Mindanao', group: 'blocked', lat: 8.4833, lng: 124.6500 },
+      { id: 'zamboanga', name: 'Zamboanga City', province: 'Zamboanga del Sur', region: 'Mindanao', group: 'blocked', lat: 6.9042, lng: 122.0761 }
+    ];
+
+    const QUICK_ORDER = ['Manila', 'Baguio', 'Clark', 'Subic', 'Tagaytay', 'Batangas', 'Bicol'];
+    const TOLL_ROADS = ['NLEX', 'SCTEX', 'TPLEX', 'Skyway', 'SLEX', 'CALAX', 'STAR Tollway', 'CAVITEX'];
+
+    const DEFAULT_SETTINGS = {
+      dieselPrice: 56.74,
+      kmPerLiter: 10,
+      distanceRate: 4,
+      bufferPct: 10,
+      defaultDriverFee: 500,
+      includeMimaropa: false
+    };
+
+    const STORAGE_KEYS = {
+      settings: 'luzon_fare_settings_v1',
+      history: 'luzon_fare_history_v1'
+    };
+
+    // =========================================================================
+    // 2. STATE
+    // =========================================================================
+    const state = {
+      settings: loadJSON(STORAGE_KEYS.settings, { ...DEFAULT_SETTINGS }),
+      history: loadJSON(STORAGE_KEYS.history, []),
+      pickup: { name: 'Angeles City', province: 'Pampanga', region: 'Central Luzon', lat: 15.1500, lng: 120.5800, group: 'luzon' },
+      dest: { name: 'Makati City', province: 'Metro Manila', region: 'NCR', lat: 14.5500, lng: 121.0300, group: 'luzon' },
+      tripType: 'oneway', // 'oneway' | 'roundtrip'
+      autoDistanceKm: 0,
+      routeSource: 'pending', // 'osrm' | 'estimate' | 'invalid'
+      routeCoords: [],
+      manualOverride: false,
+      manualDistanceKm: '',
+      fees: {
+        driver: 500,
+        toll: 0,
+        parking: 0,
+        helper: 0,
+        permit: 0,
+        ferry: 0
+      },
+      selectedTolls: new Set(),
+      mapClickTarget: 'dest' // 'pickup' | 'dest'
+    };
+    state.fees.driver = Number(state.settings.defaultDriverFee) || 500;
+
+    let map, pickupMarker, destMarker, routeLine, boundaryLayer;
+    let breakdownChart = null;
+    let routeReqSeq = 0;
+
+    // =========================================================================
+    // 3. HELPERS
+    // =========================================================================
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function saveJSON(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (e) {
+        // Ignore storage errors inside restricted contexts
+      }
+    }
+
+    function formatPHP(n) {
+      const val = Number.isFinite(n) ? n : 0;
+      return '₱' + val.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function formatLocationLabel(loc) {
+      if (!loc) return '—';
+      if (loc.province && loc.province !== loc.name) return `${loc.name}, ${loc.province}`;
+      return loc.name;
+    }
+
+    function isPointInPolygon(lat, lng, polygon) {
+      let inside = false;
+      for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+        const xi = polygon[i][0], yi = polygon[i][1];
+        const xj = polygon[j][0], yj = polygon[j][1];
+        const intersect = ((yi > lng) !== (yj > lng)) &&
+          (lat < (xj - xi) * (lng - yi) / (yj - yi) + xi);
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    }
+
+    function isMimaropaCoord(lat, lng) {
+      // Approximate Palawan / Mindoro / Marinduque / Romblon check when optional module is enabled
+      return lat >= 8.3 && lat <= 13.9 && lng >= 117.0 && lng <= 122.4 && !isPointInPolygon(lat, lng, LUZON_POLYGON);
+    }
+
+    function validateLocation(loc) {
+      if (!loc || !Number.isFinite(loc.lat) || !Number.isFinite(loc.lng)) {
+        return { valid: false, reason: 'Walang valid na coordinate.' };
+      }
+      if (loc.group === 'blocked') {
+        return { valid: false, reason: `${loc.name} (${loc.region}) ay nasa labas ng Luzon.` };
+      }
+      const inMainland = isPointInPolygon(loc.lat, loc.lng, LUZON_POLYGON);
+      if (inMainland) {
+        return { valid: true, mode: 'mainland' };
+      }
+      if (state.settings.includeMimaropa && (loc.group === 'mimaropa' || isMimaropaCoord(loc.lat, loc.lng))) {
+        return { valid: true, mode: 'mimaropa' };
+      }
+      return {
+        valid: false,
+        reason: `Coordinate (${loc.lat.toFixed(3)}, ${loc.lng.toFixed(3)}) ay nasa labas ng ${state.settings.includeMimaropa ? 'Luzon at MIMAROPA' : 'Mainland Luzon + Bicol'}.`
+      };
+    }
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const toRad = d => (d * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function findNearestCity(lat, lng) {
+      let best = null, bestD = Infinity;
+      for (const c of CITIES) {
+        const d = haversineKm(lat, lng, c.lat, c.lng);
+        if (d < bestD) { bestD = d; best = c; }
+      }
+      return { city: best, distKm: bestD };
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => toast.classList.add('hidden'), 2600);
+    }
+
+    // =========================================================================
+    // 4. MAP & ROUTING
+    // =========================================================================
+    function initMap() {
+      map = L.map('map', { scrollWheelZoom: true }).setView([14.75, 121.0], 8);
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles &copy; Esri',
+        maxZoom: 18
+      }).addTo(map);
+
+      boundaryLayer = L.polygon(LUZON_POLYGON, {
+        color: '#059669',
+        weight: 1.5,
+        dashArray: '5,5',
+        fillColor: '#10B981',
+        fillOpacity: 0.04
+      }).addTo(map);
+
+      map.on('click', (e) => {
+        const { lat, lng } = e.latlng;
+        const near = findNearestCity(lat, lng);
+        const loc = {
+          name: near.distKm <= 35 ? `Near ${near.city.name}` : 'Pinned Location',
+          province: near.distKm <= 35 ? near.city.province : `${lat.toFixed(3)}, ${lng.toFixed(3)}`,
+          region: near.distKm <= 35 ? near.city.region : (isPointInPolygon(lat, lng, LUZON_POLYGON) ? 'Luzon Area' : 'Outside Luzon'),
+          group: near.distKm <= 35 ? near.city.group : (isPointInPolygon(lat, lng, LUZON_POLYGON) ? 'luzon' : 'custom'),
+          lat,
+          lng
+        };
+        if (state.mapClickTarget === 'pickup') {
+          state.pickup = loc;
+          document.getElementById('pickupInput').value = formatLocationLabel(loc);
+        } else {
+          state.dest = loc;
+          document.getElementById('destInput').value = formatLocationLabel(loc);
+        }
+        recomputeRouteAndRender();
+      });
+    }
+
+    function updateMapVisuals() {
+      if (!map) return;
+      if (pickupMarker) map.removeLayer(pickupMarker);
+      if (destMarker) map.removeLayer(destMarker);
+      if (routeLine) map.removeLayer(routeLine);
+
+      const pValid = state.pickup ? validateLocation(state.pickup).valid : false;
+      const dValid = state.dest ? validateLocation(state.dest).valid : false;
+
+      if (state.pickup) {
+        pickupMarker = L.circleMarker([state.pickup.lat, state.pickup.lng], {
+          radius: 8, fillColor: pValid ? '#059669' : '#DC2626', color: '#FFFFFF', weight: 2.5, fillOpacity: 1
+        }).addTo(map).bindPopup(`<b>Pickup:</b> ${formatLocationLabel(state.pickup)}`);
+      }
+      if (state.dest) {
+        destMarker = L.circleMarker([state.dest.lat, state.dest.lng], {
+          radius: 8, fillColor: dValid ? '#DC2626' : '#991B1B', color: '#FFFFFF', weight: 2.5, fillOpacity: 1
+        }).addTo(map).bindPopup(`<b>Destination:</b> ${formatLocationLabel(state.dest)}`);
+      }
+
+      if (state.pickup && state.dest && pValid && dValid) {
+        const pts = state.routeCoords.length > 1
+          ? state.routeCoords
+          : [[state.pickup.lat, state.pickup.lng], [state.dest.lat, state.dest.lng]];
+        routeLine = L.polyline(pts, {
+          color: state.routeSource === 'osrm' ? '#0F172A' : '#D97706',
+          weight: 4,
+          dashArray: state.routeSource === 'osrm' ? null : '7,7',
+          opacity: 0.9
+        }).addTo(map);
+        map.fitBounds(routeLine.getBounds(), { padding: [36, 36] });
+      } else if (state.pickup || state.dest) {
+        const target = state.dest || state.pickup;
+        map.setView([target.lat, target.lng], 7);
+      }
+    }
+
+    async function recomputeRouteAndRender() {
+      const pVal = validateLocation(state.pickup);
+      const dVal = validateLocation(state.dest);
+      const errBanner = document.getElementById('luzonErrorBanner');
+      const errDetail = document.getElementById('luzonErrorDetail');
+      const sourceBadge = document.getElementById('routeSourceBadge');
+      const modeNote = document.getElementById('distanceModeNote');
+
+      // Show metadata labels
+      document.getElementById('pickupMeta').innerHTML = state.pickup
+        ? `<span class="${pVal.valid ? 'text-emerald-700' : 'text-red-600'} font-medium">${state.pickup.region} · ${state.pickup.lat.toFixed(3)}, ${state.pickup.lng.toFixed(3)}</span>`
+        : '';
+      document.getElementById('destMeta').innerHTML = state.dest
+        ? `<span class="${dVal.valid ? 'text-emerald-700' : 'text-red-600'} font-medium">${state.dest.region} · ${state.dest.lat.toFixed(3)}, ${state.dest.lng.toFixed(3)}</span>`
+        : '';
+
+      if (!state.pickup || !state.dest) {
+        errBanner.classList.add('hidden');
+        state.autoDistanceKm = 0;
+        state.routeCoords = [];
+        state.routeSource = 'invalid';
+        sourceBadge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200';
+        sourceBadge.innerHTML = 'Pumili ng pickup at destination';
+        modeNote.textContent = '';
+        updateMapVisuals();
+        renderCalculation();
+        return;
+      }
+
+      if (!pVal.valid || !dVal.valid) {
+        errBanner.classList.remove('hidden');
+        const reasons = [];
+        if (!pVal.valid) reasons.push(`Pickup: ${pVal.reason}`);
+        if (!dVal.valid) reasons.push(`Destination: ${dVal.reason}`);
+        errDetail.textContent = reasons.join(' · ');
+
+        state.autoDistanceKm = 0;
+        state.routeCoords = [];
+        state.routeSource = 'invalid';
+        sourceBadge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-red-50 text-red-700 border border-red-200';
+        sourceBadge.innerHTML = 'Blocked · Outside Luzon';
+        modeNote.textContent = 'Coordinate check failed';
+        updateMapVisuals();
+        renderCalculation();
+        return;
+      }
+
+      // Valid Luzon (or optional MIMAROPA) route
+      errBanner.classList.add('hidden');
+      const isFerryRoute = pVal.mode === 'mimaropa' || dVal.mode === 'mimaropa';
+      const straightKm = haversineKm(state.pickup.lat, state.pickup.lng, state.dest.lat, state.dest.lng);
+      const fallbackKm = Math.max(1, Math.round(straightKm * 1.28 * 10) / 10);
+
+      // Immediately show estimate while fetching live OSRM road route
+      state.autoDistanceKm = fallbackKm;
+      state.routeCoords = [];
+      state.routeSource = 'estimate';
+      sourceBadge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+      sourceBadge.innerHTML = isFerryRoute ? 'MIMAROPA + Ferry Route' : 'Valid Luzon Route';
+      modeNote.textContent = isFerryRoute ? 'Estimated corridor (manual ferry fee)' : 'Kinukuha ang live road distance…';
+      updateMapVisuals();
+      renderCalculation();
+
+      if (isFerryRoute) return;
+
+      const mySeq = ++routeReqSeq;
+      try {
+        const url = `https://router.project-osrm.org/route/v1/driving/${state.pickup.lng},${state.pickup.lat};${state.dest.lng},${state.dest.lat}?overview=full&geometries=geojson`;
+        const resp = await fetch(url);
+        if (!resp.ok) throw new Error('OSRM failed');
+        const data = await resp.json();
+        if (mySeq !== routeReqSeq) return;
+        if (data.routes && data.routes.length > 0) {
+          const r = data.routes[0];
+          state.autoDistanceKm = Math.round((r.distance / 1000) * 10) / 10;
+          state.routeCoords = r.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+          state.routeSource = 'osrm';
+          modeNote.textContent = `Auto road route (${state.autoDistanceKm.toFixed(1)} km one-way)`;
+          updateMapVisuals();
+          renderCalculation();
+        }
+      } catch (e) {
+        if (mySeq !== routeReqSeq) return;
+        modeNote.textContent = `Est. road distance (Haversine × 1.28)`;
+      }
+    }
+
+    // =========================================================================
+    // 5. CALCULATION & RENDERING
+    // =========================================================================
+    function computeFare() {
+      const oneWayKm = state.manualOverride
+        ? Math.max(0, Number(state.manualDistanceKm) || 0)
+        : Math.max(0, Number(state.autoDistanceKm) || 0);
+      const multiplier = state.tripType === 'roundtrip' ? 2 : 1;
+      const billableKm = oneWayKm * multiplier;
+
+      const kmPerLiter = Math.max(0.5, Number(state.settings.kmPerLiter) || 10);
+      const dieselPrice = Math.max(0, Number(state.settings.dieselPrice) || 0);
+      const distRate = Math.max(0, Number(state.settings.distanceRate) || 0);
+      const bufferPct = Math.max(0, Number(state.settings.bufferPct) || 0);
+
+      const liters = billableKm / kmPerLiter;
+      const baseDiesel = liters * dieselPrice;
+      const dieselBuffer = baseDiesel * (bufferPct / 100);
+      const distanceFee = billableKm * distRate;
+
+      const driverFee = Math.max(0, Number(state.fees.driver) || 0);
+      const tollFee = Math.max(0, Number(state.fees.toll) || 0);
+      const parkingFee = Math.max(0, Number(state.fees.parking) || 0);
+      const helperFee = Math.max(0, Number(state.fees.helper) || 0);
+      const permitFee = Math.max(0, Number(state.fees.permit) || 0);
+      const ferryFee = state.settings.includeMimaropa ? Math.max(0, Number(state.fees.ferry) || 0) : 0;
+
+      const total = baseDiesel + dieselBuffer + distanceFee + driverFee + tollFee + parkingFee + helperFee + permitFee + ferryFee;
+      const costPerKm = billableKm > 0 ? total / billableKm : 0;
+
+      return {
+        oneWayKm, billableKm, multiplier, liters, baseDiesel, dieselBuffer,
+        distanceFee, driverFee, tollFee, parkingFee, helperFee, permitFee, ferryFee,
+        total, costPerKm, bufferPct, distRate, dieselPrice, kmPerLiter
+      };
+    }
+
+    function renderCalculation() {
+      const f = computeFare();
+      const validRoute = state.pickup && state.dest && validateLocation(state.pickup).valid && validateLocation(state.dest).valid;
+
+      document.getElementById('autoDistBadge').textContent = state.autoDistanceKm > 0
+        ? `Auto: ${state.autoDistanceKm.toFixed(1)} km`
+        : 'Auto: -- km';
+
+      document.getElementById('tripTypeLabel').textContent =
+        `Total Fare · ${state.tripType === 'roundtrip' ? 'Balikan (2×)' : 'One Ride (1×)'}${state.manualOverride ? ' · Manual km' : ''}`;
+
+      document.getElementById('resPickupLabel').textContent = formatLocationLabel(state.pickup);
+      document.getElementById('resPickupRegion').textContent = state.pickup ? `${state.pickup.region} (${state.pickup.lat.toFixed(3)}, ${state.pickup.lng.toFixed(3)})` : '—';
+      document.getElementById('resDestLabel').textContent = formatLocationLabel(state.dest);
+      document.getElementById('resDestRegion').textContent = state.dest ? `${state.dest.region} (${state.dest.lat.toFixed(3)}, ${state.dest.lng.toFixed(3)})` : '—';
+
+      if (!validRoute && !state.manualOverride) {
+        document.getElementById('grandTotal').textContent = '₱0.00';
+        document.getElementById('routeLabelSummary').textContent = 'Pumili ng valid na ruta sa Luzon';
+        document.getElementById('metricDist').textContent = '0 km';
+        document.getElementById('metricLiters').textContent = '0.0 L';
+        document.getElementById('metricRatePerKm').textContent = formatPHP(f.distRate);
+        document.getElementById('metricCostPerKm').textContent = '₱0.00';
+        document.getElementById('breakdownRows').innerHTML = `<tr><td colspan="2" class="py-6 text-center text-xs text-slate-400">Walang valid na Luzon route na naka-select.</td></tr>`;
+        updateChart([]);
+        return;
+      }
+
+      document.getElementById('grandTotal').textContent = formatPHP(f.total);
+      document.getElementById('routeLabelSummary').textContent =
+        `${formatLocationLabel(state.pickup)} → ${formatLocationLabel(state.dest)}`;
+      document.getElementById('metricDist').textContent = `${f.billableKm.toFixed(1)} km`;
+      document.getElementById('metricLiters').textContent = `${f.liters.toFixed(2)} L`;
+      document.getElementById('metricRatePerKm').textContent = formatPHP(f.distRate);
+      document.getElementById('metricCostPerKm').textContent = formatPHP(f.costPerKm);
+
+      const items = [
+        { label: `Diesel (${f.liters.toFixed(2)} L @ ₱${f.dieselPrice.toFixed(2)})`, value: f.baseDiesel, color: '#0F172A' },
+        { label: `Diesel Buffer (${f.bufferPct}%)`, value: f.dieselBuffer, color: '#D97706' },
+        { label: `Distance Fee (${f.billableKm.toFixed(1)} km × ₱${f.distRate})`, value: f.distanceFee, color: '#059669' },
+        { label: 'Driver Fee', value: f.driverFee, color: '#2563EB' },
+        { label: 'Actual Toll / RFID' + (state.selectedTolls.size ? ` (${[...state.selectedTolls].join(', ')})` : ''), value: f.tollFee, color: '#7C3AED' },
+        { label: 'Parking / Entry Fee', value: f.parkingFee, color: '#64748B' },
+        { label: 'Helper Fee', value: f.helperFee, color: '#0D9488' },
+        { label: 'Special Permits', value: f.permitFee, color: '#475569' }
+      ];
+      if (state.settings.includeMimaropa) {
+        items.push({ label: 'Ferry Fee (MIMAROPA)', value: f.ferryFee, color: '#0284C7' });
+      }
+
+      const tbody = document.getElementById('breakdownRows');
+      tbody.innerHTML = items.map(it => `
+        <tr>
+          <td class="py-2 pr-2 text-slate-600 flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${it.color}"></span>
+            <span class="truncate">${it.label}</span>
+          </td>
+          <td class="py-2 text-right font-semibold text-slate-900 whitespace-nowrap">${formatPHP(it.value)}</td>
+        </tr>
+      `).join('') + `
+        <tr class="border-t-2 border-slate-900">
+          <td class="pt-3 text-slate-900 font-bold">Total Estimate</td>
+          <td class="pt-3 text-right font-extrabold text-slate-900 text-base">${formatPHP(f.total)}</td>
+        </tr>
+      `;
+
+      updateChart(items.filter(x => x.value > 0));
+    }
+
+    function updateChart(activeItems) {
+      const ctx = document.getElementById('breakdownChart');
+      if (!ctx) return;
+      const labels = activeItems.length ? activeItems.map(i => i.label.split(' (')[0]) : ['Walang data'];
+      const data = activeItems.length ? activeItems.map(i => Number(i.value.toFixed(2))) : [1];
+      const colors = activeItems.length ? activeItems.map(i => i.color) : ['#E2E8F0'];
+
+      if (breakdownChart) {
+        breakdownChart.data.labels = labels;
+        breakdownChart.data.datasets[0].data = data;
+        breakdownChart.data.datasets[0].backgroundColor = colors;
+        breakdownChart.update();
+      } else {
+        breakdownChart = new Chart(ctx, {
+          type: 'doughnut',
+          data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 2, borderColor: '#FFFFFF' }] },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '62%',
+            plugins: {
+              legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11, family: 'Inter' } } },
+              tooltip: {
+                callbacks: {
+                  label: (c) => activeItems.length ? ` ${c.label}: ${formatPHP(c.parsed)}` : ' Walang data'
+                }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    // =========================================================================
+    // 6. AUTOCOMPLETE & QUICK CHIPS
+    // =========================================================================
+    function renderQuickChips() {
+      const wrap = document.getElementById('quickDestChips');
+      wrap.innerHTML = QUICK_ORDER.map(label => {
+        const city = CITIES.find(c => c.quickLabel === label);
+        const active = state.dest && city && state.dest.id === city.id;
+        return `<button type="button" data-quick-id="${city.id}" class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${
+          active
+            ? 'bg-slate-900 text-white border-slate-900'
+            : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-emerald-50 hover:border-emerald-300 hover:text-emerald-800'
+        }">${label}</button>`;
+      }).join('');
+      wrap.querySelectorAll('button[data-quick-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const city = CITIES.find(c => c.id === btn.dataset.quickId);
+          if (!city) return;
+          state.dest = { ...city };
+          document.getElementById('destInput').value = formatLocationLabel(city);
+          renderQuickChips();
+          recomputeRouteAndRender();
+        });
+      });
+    }
+
+    function renderTollTags() {
+      const wrap = document.getElementById('tollTags');
+      wrap.innerHTML = TOLL_ROADS.map(name => {
+        const active = state.selectedTolls.has(name);
+        return `<button type="button" data-toll="${name}" class="px-2 py-0.5 rounded-md text-[11px] font-semibold border transition ${
+          active ? 'bg-violet-100 text-violet-800 border-violet-300' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+        }">${name}</button>`;
+      }).join('');
+      wrap.querySelectorAll('button[data-toll]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const name = btn.dataset.toll;
+          if (state.selectedTolls.has(name)) state.selectedTolls.delete(name);
+          else state.selectedTolls.add(name);
+          renderTollTags();
+          renderCalculation();
+        });
+      });
+    }
+
+    function attachAutocomplete(inputId, listId, onSelect) {
+      const input = document.getElementById(inputId);
+      const list = document.getElementById(listId);
+
+      function renderList(query) {
+        const q = (query || '').trim().toLowerCase();
+        const matches = CITIES.filter(c => {
+          if (!q) return c.group === 'luzon' || (state.settings.includeMimaropa && c.group === 'mimaropa');
+          return c.name.toLowerCase().includes(q) || c.province.toLowerCase().includes(q) || c.region.toLowerCase().includes(q);
+        }).slice(0, 10);
+
+        if (!matches.length) {
+          list.classList.add('hidden');
+          return;
+        }
+        list.innerHTML = matches.map(c => {
+          const blocked = c.group === 'blocked' || (c.group === 'mimaropa' && !state.settings.includeMimaropa);
+          return `
+            <li data-city-id="${c.id}" class="px-3 py-2 cursor-pointer hover:bg-slate-50 flex items-center justify-between gap-2 text-xs">
+              <div>
+                <p class="font-semibold text-slate-900">${c.name}, ${c.province}</p>
+                <p class="text-[11px] text-slate-500">${c.region}</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${blocked ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700'}">
+                ${blocked ? 'Outside' : 'Luzon'}
+              </span>
+            </li>
+          `;
+        }).join('');
+        list.classList.remove('hidden');
+        list.querySelectorAll('li[data-city-id]').forEach(li => {
+          li.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            const city = CITIES.find(c => c.id === li.dataset.cityId);
+            if (city) {
+              input.value = formatLocationLabel(city);
+              list.classList.add('hidden');
+              onSelect({ ...city });
+            }
+          });
+        });
+      }
+
+      input.addEventListener('focus', () => renderList(input.value));
+      input.addEventListener('input', () => renderList(input.value));
+      input.addEventListener('blur', () => setTimeout(() => list.classList.add('hidden'), 150));
+    }
+
+    // =========================================================================
+    // 7. HISTORY & SETTINGS VIEWS
+    // =========================================================================
+    function renderHistory() {
+      const badge = document.getElementById('historyBadge');
+      const clearBtn = document.getElementById('clearHistoryBtn');
+      const container = document.getElementById('historyContainer');
+      badge.textContent = String(state.history.length);
+
+      if (!state.history.length) {
+        clearBtn.classList.add('hidden');
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center space-y-2">
+            <p class="text-sm font-semibold text-slate-700">Wala pang naka-save na biyahe.</p>
+            <p class="text-xs text-slate-500">I-click ang <b>I-save sa History</b> sa Calculator view para maitala ang quote mo.</p>
+          </div>
+        `;
+        return;
+      }
+
+      clearBtn.classList.remove('hidden');
+      container.innerHTML = state.history.map(item => `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="min-w-0 space-y-0.5">
+            <p class="text-sm font-bold text-slate-900 truncate">${formatLocationLabel(item.pickup)} → ${formatLocationLabel(item.dest)}</p>
+            <p class="text-xs text-slate-500">${item.tripType === 'roundtrip' ? 'Balikan (2×)' : 'One Ride (1×)'} · ${item.billableKm.toFixed(1)} km · ${item.savedAt}</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-base font-extrabold text-emerald-700 mr-1">${formatPHP(item.total)}</span>
+            <button type="button" data-load-id="${item.id}" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800">I-load</button>
+            <button type="button" data-del-id="${item.id}" class="px-2 py-1.5 rounded-lg text-xs font-semibold bg-red-50 hover:bg-red-100 text-red-700">Delete</button>
+          </div>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('button[data-load-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = state.history.find(h => h.id === btn.dataset.loadId);
+          if (!item) return;
+          state.pickup = item.pickup;
+          state.dest = item.dest;
+          state.tripType = item.tripType;
+          state.fees = { ...item.fees };
+          state.manualOverride = Boolean(item.manualOverride);
+          state.manualDistanceKm = item.manualDistanceKm || '';
+          syncInputsFromState();
+          switchView('calc');
+          recomputeRouteAndRender();
+          showToast('Na-load ang biyahe mula sa History.');
+        });
+      });
+
+      container.querySelectorAll('button[data-del-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.history = state.history.filter(h => h.id !== btn.dataset.delId);
+          saveJSON(STORAGE_KEYS.history, state.history);
+          renderHistory();
+        });
+      });
+    }
+
+    function syncInputsFromState() {
+      document.getElementById('pickupInput').value = formatLocationLabel(state.pickup);
+      document.getElementById('destInput').value = formatLocationLabel(state.dest);
+      document.getElementById('driverFeeInput').value = state.fees.driver;
+      document.getElementById('tollFeeInput').value = state.fees.toll;
+      document.getElementById('parkingFeeInput').value = state.fees.parking;
+      document.getElementById('helperFeeInput').value = state.fees.helper;
+      document.getElementById('permitFeeInput').value = state.fees.permit;
+      document.getElementById('ferryFeeInput').value = state.fees.ferry;
+      document.getElementById('overrideToggle').checked = state.manualOverride;
+      document.getElementById('overrideInputWrap').classList.toggle('hidden', !state.manualOverride);
+      document.getElementById('manualDistInput').value = state.manualDistanceKm;
+
+      document.getElementById('setDieselPrice').value = state.settings.dieselPrice;
+      document.getElementById('setKmPerLiter').value = state.settings.kmPerLiter;
+      document.getElementById('setDistanceRate').value = state.settings.distanceRate;
+      document.getElementById('setBufferPct').value = state.settings.bufferPct;
+      document.getElementById('setDefaultDriver').value = state.settings.defaultDriverFee;
+      document.getElementById('setMimaropaToggle').checked = Boolean(state.settings.includeMimaropa);
+
+      document.getElementById('ferryFeeWrap').classList.toggle('hidden', !state.settings.includeMimaropa);
+      document.getElementById('scopeSubtitle').textContent = state.settings.includeMimaropa
+        ? 'Luzon + Metro Manila + Bicol + MIMAROPA (Ferry)'
+        : 'Mainland Luzon + Metro Manila + Bicol';
+
+      const oneWayBtn = document.getElementById('btnOneWay');
+      const rtBtn = document.getElementById('btnRoundTrip');
+      if (state.tripType === 'roundtrip') {
+        rtBtn.className = 'py-2 rounded-lg text-sm font-semibold transition bg-white text-slate-900 shadow-sm';
+        oneWayBtn.className = 'py-2 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900';
+      } else {
+        oneWayBtn.className = 'py-2 rounded-lg text-sm font-semibold transition bg-white text-slate-900 shadow-sm';
+        rtBtn.className = 'py-2 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900';
+      }
+      renderQuickChips();
+    }
+
+    function switchView(view) {
+      const views = { calc: 'viewCalc', history: 'viewHistory', settings: 'viewSettings' };
+      const navs = { calc: 'navCalc', history: 'navHistory', settings: 'navSettings' };
+      Object.keys(views).forEach(k => {
+        document.getElementById(views[k]).classList.toggle('hidden', k !== view);
+        const btn = document.getElementById(navs[k]);
+        btn.className = k === view
+          ? 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-white text-slate-900'
+          : 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-slate-300 hover:text-white';
+      });
+      if (view === 'calc' && map) {
+        setTimeout(() => map.invalidateSize(), 100);
+      }
+      if (view === 'history') renderHistory();
+    }
+
+    // =========================================================================
+    // 8. EVENT WIRING
+    // =========================================================================
+    function wireEvents() {
+      document.getElementById('navCalc').addEventListener('click', () => switchView('calc'));
+      document.getElementById('navHistory').addEventListener('click', () => switchView('history'));
+      document.getElementById('navSettings').addEventListener('click', () => switchView('settings'));
+
+      attachAutocomplete('pickupInput', 'pickupSuggestions', (city) => {
+        state.pickup = city;
+        recomputeRouteAndRender();
+      });
+      attachAutocomplete('destInput', 'destSuggestions', (city) => {
+        state.dest = city;
+        renderQuickChips();
+        recomputeRouteAndRender();
+      });
+
+      document.getElementById('clearPickup').addEventListener('click', () => {
+        state.pickup = null;
+        document.getElementById('pickupInput').value = '';
+        recomputeRouteAndRender();
+      });
+      document.getElementById('clearDest').addEventListener('click', () => {
+        state.dest = null;
+        document.getElementById('destInput').value = '';
+        renderQuickChips();
+        recomputeRouteAndRender();
+      });
+
+      document.getElementById('swapBtn').addEventListener('click', () => {
+        const tmp = state.pickup;
+        state.pickup = state.dest;
+        state.dest = tmp;
+        syncInputsFromState();
+        recomputeRouteAndRender();
+      });
+
+      // GPS current location
+      document.getElementById('useGpsBtn').addEventListener('click', () => {
+        if (!navigator.geolocation) {
+          showToast('Hindi suportado ng browser ang GPS location.');
+          return;
+        }
+        showToast('Kinukuha ang iyong location…');
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const { latitude: lat, longitude: lng } = pos.coords;
+            const near = findNearestCity(lat, lng);
+            state.pickup = {
+              name: near.distKm <= 30 ? `Near ${near.city.name}` : 'Current Location',
+              province: near.distKm <= 30 ? near.city.province : `${lat.toFixed(3)}, ${lng.toFixed(3)}`,
+              region: near.distKm <= 30 ? near.city.region : (isPointInPolygon(lat, lng, LUZON_POLYGON) ? 'Luzon Area' : 'Outside Luzon'),
+              group: isPointInPolygon(lat, lng, LUZON_POLYGON) ? 'luzon' : 'custom',
+              lat,
+              lng
+            };
+            document.getElementById('pickupInput').value = formatLocationLabel(state.pickup);
+            recomputeRouteAndRender();
+          },
+          () => showToast('Hindi makuha ang GPS location. I-type na lang ang pickup.')
+        );
+      });
+
+      // Map click target toggle
+      document.getElementById('mapPickPickup').addEventListener('click', () => {
+        state.mapClickTarget = 'pickup';
+        document.getElementById('mapPickPickup').className = 'text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-300';
+        document.getElementById('mapPickDest').className = 'text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200';
+      });
+      document.getElementById('mapPickDest').addEventListener('click', () => {
+        state.mapClickTarget = 'dest';
+        document.getElementById('mapPickDest').className = 'text-[11px] font-semibold px-2 py-0.5 rounded-md bg-red-100 text-red-800 border border-red-300';
+        document.getElementById('mapPickPickup').className = 'text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200';
+      });
+
+      // Blocked city test buttons
+      document.querySelectorAll('button[data-test-city]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const city = CITIES.find(c => c.name === btn.dataset.testCity);
+          if (!city) return;
+          state.dest = { ...city };
+          document.getElementById('destInput').value = formatLocationLabel(city);
+          renderQuickChips();
+          recomputeRouteAndRender();
+        });
+      });
+
+      document.getElementById('applyCustomCoord').addEventListener('click', () => {
+        const lat = parseFloat(document.getElementById('customLat').value);
+        const lng = parseFloat(document.getElementById('customLng').value);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+          showToast('Maglagay ng valid na Latitude at Longitude.');
+          return;
+        }
+        const near = findNearestCity(lat, lng);
+        state.dest = {
+          name: near.distKm <= 30 ? near.city.name : 'Custom Coordinate',
+          province: `${lat.toFixed(4)}, ${lng.toFixed(4)}`,
+          region: isPointInPolygon(lat, lng, LUZON_POLYGON) ? 'Luzon Area' : 'Outside Luzon',
+          group: isPointInPolygon(lat, lng, LUZON_POLYGON) ? 'luzon' : 'custom',
+          lat,
+          lng
+        };
+        document.getElementById('destInput').value = formatLocationLabel(state.dest);
+        recomputeRouteAndRender();
+      });
+
+      // Trip type buttons
+      document.getElementById('btnOneWay').addEventListener('click', () => {
+        state.tripType = 'oneway';
+        syncInputsFromState();
+        renderCalculation();
+      });
+      document.getElementById('btnRoundTrip').addEventListener('click', () => {
+        state.tripType = 'roundtrip';
+        syncInputsFromState();
+        renderCalculation();
+      });
+
+      // Manual distance override
+      document.getElementById('overrideToggle').addEventListener('change', (e) => {
+        state.manualOverride = e.target.checked;
+        document.getElementById('overrideInputWrap').classList.toggle('hidden', !state.manualOverride);
+        if (state.manualOverride && !state.manualDistanceKm && state.autoDistanceKm > 0) {
+          state.manualDistanceKm = String(state.autoDistanceKm);
+          document.getElementById('manualDistInput').value = state.manualDistanceKm;
+        }
+        renderCalculation();
+      });
+      document.getElementById('manualDistInput').addEventListener('input', (e) => {
+        state.manualDistanceKm = e.target.value;
+        renderCalculation();
+      });
+
+      // Fee inputs
+      const feeMap = {
+        driverFeeInput: 'driver',
+        tollFeeInput: 'toll',
+        parkingFeeInput: 'parking',
+        helperFeeInput: 'helper',
+        permitFeeInput: 'permit',
+        ferryFeeInput: 'ferry'
+      };
+      Object.entries(feeMap).forEach(([id, key]) => {
+        document.getElementById(id).addEventListener('input', (e) => {
+          state.fees[key] = Math.max(0, Number(e.target.value) || 0);
+          renderCalculation();
+        });
+      });
+
+      // Copy quote
+      document.getElementById('copyQuoteBtn').addEventListener('click', () => {
+        const f = computeFare();
+        const text = [
+          'LUZON FARE CALCULATOR QUOTE',
+          `Pickup: ${formatLocationLabel(state.pickup)}`,
+          `Destination: ${formatLocationLabel(state.dest)}`,
+          `Uri ng Biyahe: ${state.tripType === 'roundtrip' ? 'Balikan (2×)' : 'One Ride (1×)'}`,
+          `Distance: ${f.billableKm.toFixed(1)} km`,
+          `Diesel (${f.liters.toFixed(2)} L @ ₱${f.dieselPrice.toFixed(2)}): ${formatPHP(f.baseDiesel)}`,
+          `Diesel Buffer (${f.bufferPct}%): ${formatPHP(f.dieselBuffer)}`,
+          `Distance Fee (₱${f.distRate}/km): ${formatPHP(f.distanceFee)}`,
+          `Driver Fee: ${formatPHP(f.driverFee)}`,
+          `Toll / RFID: ${formatPHP(f.tollFee)}`,
+          `Parking / Entry: ${formatPHP(f.parkingFee)}`,
+          `Helper Fee: ${formatPHP(f.helperFee)}`,
+          `Special Permits: ${formatPHP(f.permitFee)}`,
+          ...(state.settings.includeMimaropa ? [`Ferry Fee: ${formatPHP(f.ferryFee)}`] : []),
+          `TOTAL: ${formatPHP(f.total)}`
+        ].join('\n');
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('Nakopya ang quote!')).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      });
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast('Nakopya ang quote!'); } catch (e) { showToast('Hindi makopya.'); }
+        document.body.removeChild(ta);
+      }
+
+      // Save to history
+      document.getElementById('saveHistoryBtn').addEventListener('click', () => {
+        if (!state.pickup || !state.dest) {
+          showToast('Pumili muna ng pickup at destination.');
+          return;
+        }
+        const f = computeFare();
+        const entry = {
+          id: 'trip_' + Date.now(),
+          pickup: { ...state.pickup },
+          dest: { ...state.dest },
+          tripType: state.tripType,
+          billableKm: f.billableKm,
+          manualOverride: state.manualOverride,
+          manualDistanceKm: state.manualDistanceKm,
+          fees: { ...state.fees },
+          total: f.total,
+          savedAt: new Date().toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+        };
+        state.history.unshift(entry);
+        if (state.history.length > 30) state.history.pop();
+        saveJSON(STORAGE_KEYS.history, state.history);
+        renderHistory();
+        showToast('Na-save sa Trip History!');
+      });
+
+      document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+        state.history = [];
+        saveJSON(STORAGE_KEYS.history, state.history);
+        renderHistory();
+        showToast('Na-clear ang Trip History.');
+      });
+
+      // Settings presets & save
+      document.querySelectorAll('button[data-veh-kml]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('setKmPerLiter').value = btn.dataset.vehKml;
+          showToast(`Na-set ang ${btn.dataset.vehKml} km/L. I-click ang I-save.`);
+        });
+      });
+
+      document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+        state.settings = {
+          dieselPrice: Math.max(1, Number(document.getElementById('setDieselPrice').value) || DEFAULT_SETTINGS.dieselPrice),
+          kmPerLiter: Math.max(0.5, Number(document.getElementById('setKmPerLiter').value) || DEFAULT_SETTINGS.kmPerLiter),
+          distanceRate: Math.max(0, Number(document.getElementById('setDistanceRate').value) || 0),
+          bufferPct: Math.max(0, Math.min(50, Number(document.getElementById('setBufferPct').value) || 0)),
+          defaultDriverFee: Math.max(0, Number(document.getElementById('setDefaultDriver').value) || 0),
+          includeMimaropa: document.getElementById('setMimaropaToggle').checked
+        };
+        saveJSON(STORAGE_KEYS.settings, state.settings);
+        syncInputsFromState();
+        recomputeRouteAndRender();
+        showToast('Na-save ang Settings!');
+      });
+
+      document.getElementById('resetSettingsBtn').addEventListener('click', () => {
+        state.settings = { ...DEFAULT_SETTINGS };
+        saveJSON(STORAGE_KEYS.settings, state.settings);
+        syncInputsFromState();
+        recomputeRouteAndRender();
+        showToast('Na-reset ang Settings sa default.');
+      });
+    }
+
+    // Boot
+    window.addEventListener('load', () => {
+      if (window.lucide && window.lucide.createIcons) lucide.createIcons();
+      initMap();
+      renderTollTags();
+      syncInputsFromState();
+      renderHistory();
+      wireEvents();
+      recomputeRouteAndRender();
+    });
+  </script>
+</body>
+</html>

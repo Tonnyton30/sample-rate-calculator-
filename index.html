@@ -193,8 +193,192 @@
     .icon-btn.del:hover:not(:disabled) { background: var(--red-bg); color: var(--red); border-color: var(--red-bd); }
 
     .field-grid { display: grid; grid-template-columns: 1fr; gap: 6px; }
-    @media (min-width: 520px) {
-      .field-grid.two { grid-template-columns: 1.25fr 1fr; }
+
+    /* Searchable Location Dropdown (Combobox) */
+    .combo { position: relative; width: 100%; }
+    .combo-trigger {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      background: #fff;
+      font-size: 13px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+    .combo-trigger:hover {
+      border-color: var(--emerald);
+      background: #FCFFFD;
+    }
+    .combo-trigger[aria-expanded="true"] {
+      border-color: var(--emerald);
+      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.14);
+    }
+    .combo-trigger-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      flex: 1;
+    }
+    .combo-trigger-main {
+      font-weight: 700;
+      color: var(--navy);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.25;
+    }
+    .combo-trigger-sub {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.2;
+    }
+    .combo-chevron {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      color: var(--muted);
+      transition: transform 0.18s ease;
+    }
+    .combo-trigger[aria-expanded="true"] .combo-chevron {
+      transform: rotate(180deg);
+      color: var(--emerald);
+    }
+    .combo-panel {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 6px);
+      z-index: 60;
+      background: #fff;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .combo-search-wrap {
+      padding: 8px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .combo-search-icon {
+      width: 15px;
+      height: 15px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .combo-search {
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-size: 13px;
+      color: var(--text);
+      outline: none;
+      padding: 2px 0;
+    }
+    .combo-search::placeholder { color: #94A3B8; }
+    .combo-clear {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: #64748B;
+      flex-shrink: 0;
+    }
+    .combo-clear:hover { background: #E2E8F0; color: var(--navy); }
+    .combo-meta {
+      padding: 4px 10px;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+      background: #F8FAFC;
+      border-bottom: 1px solid #F1F5F9;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .combo-list {
+      max-height: 232px;
+      overflow-y: auto;
+      padding: 4px;
+      list-style: none;
+    }
+    .combo-option {
+      width: 100%;
+      min-height: 40px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+    .combo-option:hover,
+    .combo-option.active {
+      background: var(--emerald-bg);
+    }
+    .combo-option[aria-selected="true"] {
+      background: #ECFDF5;
+    }
+    .combo-opt-main {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--navy);
+      display: block;
+      line-height: 1.25;
+    }
+    .combo-opt-sub {
+      font-size: 11px;
+      color: var(--muted);
+      display: block;
+      line-height: 1.2;
+    }
+    .combo-opt-tag {
+      font-size: 10px;
+      font-weight: 700;
+      color: #065F46;
+      background: #D1FAE5;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .combo-opt-check {
+      color: var(--emerald);
+      font-weight: 800;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+    .combo-empty {
+      padding: 16px 12px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .combo-trigger, .combo-chevron, .combo-option, .btn-install, .btn-add-stop, .chip, .nav-btn, .slider, .slider::before {
+        transition: none !important;
+      }
     }
     .input, .select {
       width: 100%;
@@ -451,7 +635,7 @@
           <div class="card-head">
             <h2 class="card-title">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-              Ruta (Alphabetical A–Z · Multi-Stop)
+              Ruta (Luzon Only · Multi-Stop)
             </h2>
             <button id="reverseStopsBtn" type="button" class="btn-subtle">⇅ Baligtarin</button>
           </div>
@@ -462,12 +646,6 @@
             <button id="addStopBtn" type="button" class="btn-add-stop">
               + Magdagdag ng Stop (Maramihang Pupuntahan)
             </button>
-          </div>
-
-          <!-- Barangay Offline Note -->
-          <div class="box-muted" style="margin-top:10px; font-size:11px; color:#475569;">
-            <strong style="color:#0F172A;">Tungkol sa Barangay KM:</strong>
-            Naka-save offline ang mga lungsod/bayan sa Luzon (A–Z) at pwede kang maglagay ng <strong>Barangay / Street</strong> sa bawat stop. Para sa eksaktong pinto-sa-pintong KM kapag offline, i-on ang <strong>Manual distance override</strong> sa ibaba.
           </div>
 
           <!-- Quick Destinations -->
@@ -790,6 +968,7 @@
       { id: 'pasay', name: 'Pasay City', province: 'Metro Manila', region: 'NCR', group: 'luzon', lat: 14.5439, lng: 120.9950 },
       { id: 'pasig', name: 'Pasig City', province: 'Metro Manila', region: 'NCR', group: 'luzon', lat: 14.5605, lng: 121.0765 },
       { id: 'qc', name: 'Quezon City', province: 'Metro Manila', region: 'NCR', group: 'luzon', lat: 14.6500, lng: 121.0475 },
+      { id: 'sanjuan', name: 'San Juan City', province: 'Metro Manila', region: 'NCR', group: 'luzon', lat: 14.6023, lng: 121.0394 },
       { id: 'taguig', name: 'Taguig City', province: 'Metro Manila', region: 'NCR', group: 'luzon', lat: 14.5167, lng: 121.0500 },
       { id: 'valenzuela', name: 'Valenzuela', province: 'Metro Manila', region: 'NCR', group: 'luzon', lat: 14.6936, lng: 120.9656 },
       // Central Luzon
@@ -806,6 +985,7 @@
       { id: 'sanfernando_p', name: 'San Fernando', province: 'Pampanga', region: 'Central Luzon', group: 'luzon', lat: 15.0300, lng: 120.6800 },
       { id: 'sanildefonso', name: 'San Ildefonso', province: 'Bulacan', region: 'Central Luzon', group: 'luzon', lat: 15.0800, lng: 120.9400 },
       { id: 'sjdm', name: 'San Jose del Monte', province: 'Bulacan', region: 'Central Luzon', group: 'luzon', lat: 14.8131, lng: 121.0464 },
+      { id: 'munoz', name: 'Science City of Muñoz', province: 'Nueva Ecija', region: 'Central Luzon', group: 'luzon', lat: 15.7295, lng: 120.8729 },
       { id: 'subic', name: 'Subic Bay Freeport', province: 'Zambales', region: 'Central Luzon', group: 'luzon', lat: 14.8159, lng: 120.2742, quickLabel: 'Subic' },
       { id: 'tarlac', name: 'Tarlac City', province: 'Tarlac', region: 'Central Luzon', group: 'luzon', lat: 15.4869, lng: 120.5900 },
       // CALABARZON
@@ -856,17 +1036,6 @@
     const CITIES = [...RAW_CITIES].sort((a, b) => a.name.localeCompare(b.name, 'en'));
     const QUICK_ORDER = ['Manila', 'Baguio', 'Clark', 'Subic', 'Tagaytay', 'Batangas', 'Bicol'];
 
-    // Optional sample barangays for quick typing suggestions (datalist)
-    const BARANGAY_HINTS = {
-      sjdm: ['Santo Cristo', 'Muzon', 'Tungkong Mangga', 'Sapang Palay', 'Gaya-Gaya', 'Graceville', 'San Manuel'],
-      manila: ['Ermita', 'Intramuros', 'Malate', 'Paco', 'Sampaloc', 'Santa Cruz', 'Tondo'],
-      makati: ['Bel-Air', 'Poblacion', 'San Lorenzo', 'West Rembo', 'Urdaneta', 'Magallanes'],
-      qc: ['Commonwealth', 'Cubao', 'Diliman', 'Fairview', 'Novaliches', 'Project 6'],
-      angeles: ['Balibago', 'Cutcut', 'Lourdes Sur', 'Malabanias', 'Pampang', 'Santo Rosario'],
-      baguio: ['Burnham-Legarda', 'Camp 7', 'Irisan', 'Session Road Area', 'Pacdal', 'Loakan'],
-      tagaytay: ['Kaybagal South', 'Maharlika East', 'Maitim 2nd', 'San Jose', 'Silang Junction']
-    };
-
     const DEFAULT_SETTINGS = {
       dieselPrice: 56.74,
       kmPerLiter: 10,
@@ -886,14 +1055,14 @@
     // =========================================================================
     function cloneCity(id) {
       const c = CITIES.find(x => x.id === id);
-      return c ? { ...c, barangay: '' } : null;
+      return c ? { ...c } : null;
     }
 
     const state = {
       settings: loadJSON(STORAGE_KEYS.settings, { ...DEFAULT_SETTINGS }),
       history: loadJSON(STORAGE_KEYS.history, []),
       stops: [
-        cloneCity('angeles'),
+        cloneCity('sjdm'),
         cloneCity('makati')
       ],
       tripType: 'oneway',
@@ -919,10 +1088,16 @@
       const v = Number.isFinite(n) ? n : 0;
       return '₱' + v.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
+    function normalizeSearch(str) {
+      return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim();
+    }
     function formatStopLabel(stop) {
       if (!stop) return '—';
-      const brgy = stop.barangay && stop.barangay.trim() ? `Brgy. ${stop.barangay.trim().replace(/^brgy\.?\s*/i, '')}, ` : '';
-      return `${brgy}${stop.name}${stop.province && stop.province !== stop.name ? ', ' + stop.province : ''}`;
+      return `${stop.name}${stop.province && stop.province !== stop.name ? ', ' + stop.province : ''}`;
     }
     function isPointInPolygon(lat, lng, poly) {
       let inside = false;
@@ -1164,12 +1339,116 @@
     // =========================================================================
     // 7. RENDER MULTI-STOP BUILDER
     // =========================================================================
-    function renderStopsBuilder() {
-      const wrap = document.getElementById('stopsList');
-      const availableCities = CITIES.filter(c =>
+    let openComboIndex = null;
+    let comboSearchQuery = '';
+    let comboActiveIndex = -1;
+
+    function getAvailableCities() {
+      return CITIES.filter(c =>
         c.group === 'luzon' ||
         (state.settings.includeMimaropa && c.group === 'mimaropa')
       );
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function closeAllCombos() {
+      if (openComboIndex === null) return;
+      openComboIndex = null;
+      comboSearchQuery = '';
+      comboActiveIndex = -1;
+      document.querySelectorAll('.combo-panel').forEach(p => p.classList.add('hidden'));
+      document.querySelectorAll('.combo-trigger').forEach(t => t.setAttribute('aria-expanded', 'false'));
+    }
+
+    function matchesCity(city, rawQuery) {
+      const q = normalizeSearch(rawQuery);
+      if (!q) return true;
+      const aliases = city.id === 'sjdm' ? 'sjdm san jose del monte' :
+                      city.id === 'qc' ? 'qc quezon city' :
+                      city.id === 'gentrias' ? 'gen trias general trias' : '';
+      const haystack = normalizeSearch(`${city.name} ${city.province} ${city.region} ${aliases}`);
+      return haystack.includes(q);
+    }
+
+    function renderComboOptions(idx, availableCities) {
+      const listEl = document.getElementById(`comboList_${idx}`);
+      const metaEl = document.getElementById(`comboMeta_${idx}`);
+      const clearBtn = document.getElementById(`comboClear_${idx}`);
+      if (!listEl) return;
+
+      const currentStop = state.stops[idx];
+      const filtered = availableCities.filter(c => matchesCity(c, comboSearchQuery));
+      if (clearBtn) clearBtn.classList.toggle('hidden', !comboSearchQuery);
+      if (metaEl) {
+        metaEl.textContent = comboSearchQuery
+          ? `${filtered.length} / ${availableCities.length} matches`
+          : `${availableCities.length} Luzon locations (A–Z)`;
+      }
+
+      if (!filtered.length) {
+        comboActiveIndex = -1;
+        listEl.innerHTML = `<li class="combo-empty">Walang nahanap na lokasyon para sa "${escapeHtml(comboSearchQuery)}".</li>`;
+        return;
+      }
+
+      if (comboActiveIndex >= filtered.length) comboActiveIndex = 0;
+
+      listEl.innerHTML = filtered.map((c, optIdx) => {
+        const isSelected = currentStop && currentStop.id === c.id;
+        const isActive = optIdx === comboActiveIndex;
+        return `
+          <li>
+            <button type="button" role="option"
+              aria-selected="${isSelected ? 'true' : 'false'}"
+              class="combo-option ${isActive ? 'active' : ''}"
+              data-combo-idx="${idx}"
+              data-city-id="${c.id}">
+              <span>
+                <span class="combo-opt-main">${escapeHtml(c.name)}</span>
+                <span class="combo-opt-sub">${escapeHtml(c.province)} · ${escapeHtml(c.region)}</span>
+              </span>
+              <span style="display:flex;align-items:center;gap:6px;">
+                <span class="combo-opt-tag">${escapeHtml(c.region)}</span>
+                ${isSelected ? '<span class="combo-opt-check" aria-hidden="true">✓</span>' : ''}
+              </span>
+            </button>
+          </li>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('button[data-city-id]').forEach(optBtn => {
+        optBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const i = Number(optBtn.dataset.comboIdx);
+          const city = cloneCity(optBtn.dataset.cityId);
+          if (city) {
+            state.stops[i] = city;
+            openComboIndex = null;
+            comboSearchQuery = '';
+            comboActiveIndex = -1;
+            renderStopsBuilder();
+            renderQuickChips();
+            recalculate();
+          }
+        });
+      });
+
+      const activeBtn = listEl.querySelector('.combo-option.active');
+      if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+        activeBtn.scrollIntoView({ block: 'nearest' });
+      }
+    }
+
+    function renderStopsBuilder() {
+      const wrap = document.getElementById('stopsList');
+      const availableCities = getAvailableCities();
 
       wrap.innerHTML = state.stops.map((stop, idx) => {
         const isFirst = idx === 0;
@@ -1178,75 +1457,158 @@
         const dotTxt = isFirst ? 'P' : (isLast ? 'D' : String(idx));
         const roleLabel = isFirst ? 'Pickup' : (isLast ? 'Final Destination' : `Stop ${idx}`);
         const v = validateStop(stop);
-        const brgyList = stop && BARANGAY_HINTS[stop.id] ? BARANGAY_HINTS[stop.id] : [];
-        const dlId = `brgy_dl_${idx}`;
-
-        // Ensure current blocked/custom stop still appears cleanly in select
-        const inList = stop && availableCities.some(c => c.id === stop.id);
-        const extraOpt = (!inList && stop)
-          ? `<option value="__current__" selected>${stop.name}, ${stop.province} (${stop.region})</option>`
-          : '';
+        const isOpen = openComboIndex === idx;
+        const mainText = stop ? stop.name : 'Pumili ng lokasyon';
+        const subText = stop ? `${stop.province}${stop.region ? ' · ' + stop.region : ''}` : 'Click para pumili o mag-search';
 
         return `
-          <div class="stop-item ${v.valid ? '' : 'invalid'}">
+          <div class="stop-item ${v.valid ? '' : 'invalid'}" style="z-index:${isOpen ? 50 : 1};">
             <div class="stop-top">
               <div class="stop-badge">
                 <span class="stop-dot ${dotClass}">${dotTxt}</span>
                 <span>${roleLabel}</span>
               </div>
               <div class="stop-actions">
-                <button type="button" class="icon-btn" data-move-up="${idx}" ${idx === 0 ? 'disabled' : ''} title="Itaas">↑</button>
-                <button type="button" class="icon-btn" data-move-dn="${idx}" ${idx === state.stops.length - 1 ? 'disabled' : ''} title="Ibaba">↓</button>
-                <button type="button" class="icon-btn del" data-del-stop="${idx}" ${state.stops.length <= 2 ? 'disabled' : ''} title="Tanggalin">✕</button>
+                <button type="button" class="icon-btn" data-move-up="${idx}" ${idx === 0 ? 'disabled' : ''} title="Itaas" aria-label="Itaas ang ${roleLabel}">↑</button>
+                <button type="button" class="icon-btn" data-move-dn="${idx}" ${idx === state.stops.length - 1 ? 'disabled' : ''} title="Ibaba" aria-label="Ibaba ang ${roleLabel}">↓</button>
+                <button type="button" class="icon-btn del" data-del-stop="${idx}" ${state.stops.length <= 2 ? 'disabled' : ''} title="Tanggalin" aria-label="Tanggalin ang ${roleLabel}">✕</button>
               </div>
             </div>
-            <div class="field-grid two">
-              <select class="select" data-stop-select="${idx}" aria-label="${roleLabel} location">
-                ${extraOpt}
-                ${availableCities.map(c => `
-                  <option value="${c.id}" ${stop && stop.id === c.id ? 'selected' : ''}>
-                    ${c.name} — ${c.province}
-                  </option>
-                `).join('')}
-              </select>
-              <div>
-                <input type="text" class="input" data-stop-brgy="${idx}" list="${dlId}"
-                  value="${(stop && stop.barangay) ? stop.barangay.replace(/"/g, '&quot;') : ''}"
-                  placeholder="Barangay (opt.)" />
-                <datalist id="${dlId}">
-                  ${brgyList.map(b => `<option value="${b}"></option>`).join('')}
-                </datalist>
+
+            <div class="field-grid">
+              <div class="combo" data-combo-root="${idx}">
+                <button type="button"
+                  class="combo-trigger"
+                  data-combo-toggle="${idx}"
+                  role="combobox"
+                  aria-haspopup="listbox"
+                  aria-expanded="${isOpen ? 'true' : 'false'}"
+                  aria-controls="comboList_${idx}"
+                  aria-label="${roleLabel} location dropdown">
+                  <span class="combo-trigger-text">
+                    <span class="combo-trigger-main">${escapeHtml(mainText)}</span>
+                    <span class="combo-trigger-sub">${escapeHtml(subText)}</span>
+                  </span>
+                  <svg class="combo-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6"></path>
+                  </svg>
+                </button>
+
+                <div class="combo-panel ${isOpen ? '' : 'hidden'}" id="comboPanel_${idx}">
+                  <div class="combo-search-wrap">
+                    <svg class="combo-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="11" cy="11" r="8"></circle>
+                      <path d="m21 21-4.3-4.3"></path>
+                    </svg>
+                    <input type="text"
+                      class="combo-search"
+                      id="comboSearch_${idx}"
+                      data-combo-search="${idx}"
+                      value="${isOpen ? escapeHtml(comboSearchQuery) : ''}"
+                      placeholder="I-type para mag-search (pang-search lang)..."
+                      autocomplete="off"
+                      aria-label="Mag-search ng lungsod o bayan sa Luzon" />
+                    <button type="button" class="combo-clear ${isOpen && comboSearchQuery ? '' : 'hidden'}" id="comboClear_${idx}" data-combo-clear="${idx}" aria-label="I-clear ang search">✕</button>
+                  </div>
+                  <div class="combo-meta">
+                    <span id="comboMeta_${idx}">${availableCities.length} Luzon locations (A–Z)</span>
+                    <span>Enter = Select · Esc = Close</span>
+                  </div>
+                  <ul class="combo-list" id="comboList_${idx}" role="listbox" aria-label="${roleLabel} Luzon locations"></ul>
+                </div>
               </div>
             </div>
+
             <div class="stop-meta">
-              <span class="${v.valid ? 'ok' : 'bad'}">${stop ? `${stop.region} · ${stop.lat.toFixed(3)}, ${stop.lng.toFixed(3)}` : '—'}</span>
+              <span class="${v.valid ? 'ok' : 'bad'}">${stop ? `${escapeHtml(stop.region)} · ${stop.lat.toFixed(3)}, ${stop.lng.toFixed(3)}` : '—'}</span>
               <span>${v.valid ? 'Valid Luzon' : 'Outside Scope'}</span>
             </div>
           </div>
         `;
       }).join('');
 
-      wrap.querySelectorAll('select[data-stop-select]').forEach(sel => {
-        sel.addEventListener('change', (e) => {
-          const i = Number(sel.dataset.stopSelect);
-          const city = cloneCity(e.target.value);
-          if (city) {
-            city.barangay = '';
-            state.stops[i] = city;
+      // Populate listbox options for open dropdown
+      if (openComboIndex !== null && state.stops[openComboIndex]) {
+        renderComboOptions(openComboIndex, availableCities);
+      }
+
+      // Wire trigger buttons
+      wrap.querySelectorAll('button[data-combo-toggle]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const i = Number(btn.dataset.comboToggle);
+          if (openComboIndex === i) {
+            closeAllCombos();
             renderStopsBuilder();
-            renderQuickChips();
-            recalculate();
+          } else {
+            openComboIndex = i;
+            comboSearchQuery = '';
+            comboActiveIndex = 0;
+            renderStopsBuilder();
+            const searchInput = document.getElementById(`comboSearch_${i}`);
+            if (searchInput) {
+              setTimeout(() => searchInput.focus(), 0);
+            }
           }
         });
       });
 
-      wrap.querySelectorAll('input[data-stop-brgy]').forEach(inp => {
+      // Wire search-only inputs
+      wrap.querySelectorAll('input[data-combo-search]').forEach(inp => {
+        inp.addEventListener('click', e => e.stopPropagation());
         inp.addEventListener('input', (e) => {
-          const i = Number(inp.dataset.stopBrgy);
-          if (state.stops[i]) {
-            state.stops[i].barangay = e.target.value;
-            updateSummaryLabelsOnly();
+          const i = Number(inp.dataset.comboSearch);
+          comboSearchQuery = e.target.value;
+          comboActiveIndex = 0;
+          renderComboOptions(i, availableCities);
+        });
+        inp.addEventListener('keydown', (e) => {
+          const i = Number(inp.dataset.comboSearch);
+          const filtered = availableCities.filter(c => matchesCity(c, comboSearchQuery));
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            if (!filtered.length) return;
+            comboActiveIndex = (comboActiveIndex + 1) % filtered.length;
+            renderComboOptions(i, availableCities);
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (!filtered.length) return;
+            comboActiveIndex = (comboActiveIndex - 1 + filtered.length) % filtered.length;
+            renderComboOptions(i, availableCities);
+          } else if (e.key === 'Enter') {
+            e.preventDefault();
+            if (filtered.length && comboActiveIndex >= 0) {
+              const chosen = cloneCity(filtered[comboActiveIndex].id);
+              if (chosen) {
+                state.stops[i] = chosen;
+                openComboIndex = null;
+                comboSearchQuery = '';
+                comboActiveIndex = -1;
+                renderStopsBuilder();
+                renderQuickChips();
+                recalculate();
+              }
+            }
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            closeAllCombos();
+            renderStopsBuilder();
+            const trig = wrap.querySelector(`button[data-combo-toggle="${i}"]`);
+            if (trig) trig.focus();
           }
+        });
+      });
+
+      // Clear search buttons
+      wrap.querySelectorAll('button[data-combo-clear]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const i = Number(btn.dataset.comboClear);
+          comboSearchQuery = '';
+          comboActiveIndex = 0;
+          const inp = document.getElementById(`comboSearch_${i}`);
+          if (inp) { inp.value = ''; inp.focus(); }
+          renderComboOptions(i, availableCities);
         });
       });
 
@@ -1254,6 +1616,7 @@
         btn.addEventListener('click', () => {
           const i = Number(btn.dataset.moveUp);
           if (i <= 0) return;
+          closeAllCombos();
           const tmp = state.stops[i - 1];
           state.stops[i - 1] = state.stops[i];
           state.stops[i] = tmp;
@@ -1267,6 +1630,7 @@
         btn.addEventListener('click', () => {
           const i = Number(btn.dataset.moveDn);
           if (i >= state.stops.length - 1) return;
+          closeAllCombos();
           const tmp = state.stops[i + 1];
           state.stops[i + 1] = state.stops[i];
           state.stops[i] = tmp;
@@ -1280,6 +1644,7 @@
         btn.addEventListener('click', () => {
           const i = Number(btn.dataset.delStop);
           if (state.stops.length <= 2) return;
+          closeAllCombos();
           state.stops.splice(i, 1);
           renderStopsBuilder();
           renderQuickChips();
@@ -1567,6 +1932,12 @@
     }
 
     function wireEvents() {
+      document.addEventListener('click', (e) => {
+        if (openComboIndex !== null && !e.target.closest('.combo')) {
+          closeAllCombos();
+          renderStopsBuilder();
+        }
+      });
       document.getElementById('navCalc').addEventListener('click', () => switchView('calc'));
       document.getElementById('navHistory').addEventListener('click', () => switchView('history'));
       document.getElementById('navSettings').addEventListener('click', () => switchView('settings'));
@@ -1593,7 +1964,7 @@
         btn.addEventListener('click', () => {
           const city = CITIES.find(c => c.name === btn.dataset.testCity);
           if (!city) return;
-          state.stops[state.stops.length - 1] = { ...city, barangay: '' };
+          state.stops[state.stops.length - 1] = { ...city };
           renderStopsBuilder();
           recalculate();
         });
@@ -1613,7 +1984,7 @@
           province: `${lat.toFixed(4)}, ${lng.toFixed(4)}`,
           region: inLuzon ? 'Luzon Area' : 'Outside Luzon',
           group: inLuzon ? 'luzon' : 'custom',
-          lat, lng, barangay: ''
+          lat, lng
         };
         renderStopsBuilder();
         recalculate();

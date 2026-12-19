@@ -3,710 +3,1439 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0F172A" />
+  <meta name="theme-color" content="#0F766E" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Luzon Fare" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230F172A'/%3E%3Cpath d='M20 44c0-10 8-10 8-20a4 4 0 1 1 8 0c0 10 8 10 8 20' fill='none' stroke='%2310B981' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='20' cy='44' r='4' fill='%2310B981'/%3E%3Ccircle cx='44' cy='44' r='4' fill='%23F59E0B'/%3E%3C/svg%3E" />
-  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Luzon%20Fare%20Calculator%22%2C%22short_name%22%3A%22Luzon%20Fare%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23F8FAFC%22%2C%22theme_color%22%3A%22%230F172A%22%2C%22description%22%3A%22Offline-ready%20Luzon-only%20multi-stop%20fare%20calculator%22%7D" />
-  <title>Luzon Fare Calculator (Offline)</title>
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="BiyaheQuote" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230F766E'/%3E%3Cpath d='M18 45c0-10 14-6 14-18 0-6-4-10-4-10' fill='none' stroke='%23FFFFFF' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='18' cy='45' r='5' fill='%23F59E0B'/%3E%3Ccircle cx='44' cy='21' r='5' fill='%23FFFFFF'/%3E%3Cpath d='M28 17c8 0 11 4 16 4' fill='none' stroke='%2399F6E4' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Luzon%20Fare%20Calculator%22%2C%22short_name%22%3A%22Luzon%20Fare%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23F7F6F2%22%2C%22theme_color%22%3A%22%230F766E%22%2C%22description%22%3A%22Offline-ready%20Luzon-only%20multi-stop%20fare%20calculator%22%7D" />
+  <title>Luzon Fare Calculator</title>
   <style>
     :root {
-      --bg: #F1F5F9;
+      --bg: #F7F6F2;
       --surface: #FFFFFF;
-      --surface-2: #F8FAFC;
-      --border: #E2E8F0;
-      --border-strong: #CBD5E1;
-      --navy: #0F172A;
-      --navy-2: #1E293B;
-      --text: #0F172A;
-      --muted: #64748B;
-      --emerald: #059669;
-      --emerald-bg: #ECFDF5;
-      --emerald-bd: #A7F3D0;
-      --amber: #D97706;
-      --amber-bg: #FFFBEB;
-      --amber-bd: #FDE68A;
-      --red: #DC2626;
-      --red-bg: #FEF2F2;
-      --red-bd: #FECACA;
-      --violet: #7C3AED;
-      --violet-bg: #F5F3FF;
-      --violet-bd: #DDD6FE;
-      --sky: #0284C7;
-      --sky-bg: #F0F9FF;
-      --sky-bd: #BAE6FD;
-      --radius: 16px;
-      --shadow: 0 1px 3px rgba(15,23,42,0.06), 0 1px 2px rgba(15,23,42,0.04);
-      --shadow-lg: 0 10px 28px rgba(15,23,42,0.14);
+      --surface-soft: #F3F1EC;
+      --surface-tint: #FAF9F6;
+      --line: #E5E2D9;
+      --line-strong: #D4CFC3;
+
+      --ink: #18181B;
+      --ink-2: #3F3F46;
+      --muted: #57534E;
+      --subtle: #78716C;
+
+      --brand: #0F766E;
+      --brand-hover: #115E59;
+      --brand-soft: #F0FDFA;
+      --brand-line: #99F6E4;
+      --brand-ink: #134E4A;
+
+      --amber: #C2410C;
+      --amber-soft: #FFF7ED;
+      --amber-line: #FED7AA;
+
+      --indigo: #4338CA;
+      --indigo-soft: #EEF2FF;
+      --indigo-line: #C7D2FE;
+
+      --sky: #0369A1;
+      --sky-soft: #F0F9FF;
+      --sky-line: #BAE6FD;
+
+      --danger: #B91C1C;
+      --danger-soft: #FEF2F2;
+      --danger-line: #FECACA;
+
+      --r-sm: 10px;
+      --r-md: 14px;
+      --r-lg: 20px;
+      --r-pill: 999px;
+
+      --shadow-xs: 0 1px 2px rgba(24, 24, 27, 0.04);
+      --shadow-sm: 0 2px 6px rgba(24, 24, 27, 0.04), 0 8px 20px -12px rgba(24, 24, 27, 0.09);
+      --shadow-lg: 0 16px 40px -12px rgba(24, 24, 27, 0.22);
+
+      --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       background: var(--bg);
-      color: var(--text);
+      color: var(--ink);
       line-height: 1.45;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
       min-height: 100vh;
       overflow-x: hidden;
+      background:
+        radial-gradient(900px 420px at 10% -5%, rgba(15, 118, 110, 0.06), transparent 65%),
+        radial-gradient(700px 360px at 92% 0%, rgba(194, 65, 12, 0.04), transparent 60%),
+        var(--bg);
+      padding-bottom: calc(96px + env(safe-area-inset-bottom));
     }
-    button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
-    button { cursor: pointer; border: none; background: none; }
-    button:focus-visible, input:focus-visible, select:focus-visible {
-      outline: 2px solid var(--emerald);
+
+    @media (min-width: 1024px) {
+      body { padding-bottom: 48px; }
+    }
+
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { border: none; background: none; cursor: pointer; }
+    button:focus-visible, input:focus-visible, summary:focus-visible {
+      outline: 2.5px solid var(--brand);
       outline-offset: 2px;
     }
-    .hidden { display: none !important; }
 
-    /* Header */
-    .header {
-      background: var(--navy);
-      color: #fff;
+    .hidden { display: none !important; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px;
+      padding: 0; margin: -1px; overflow: hidden;
+      clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+
+    /* ================= TOP BAR ================= */
+    .topbar {
       position: sticky;
       top: 0;
-      z-index: 40;
-      box-shadow: 0 2px 10px rgba(15,23,42,0.18);
+      z-index: 45;
+      background: rgba(247, 246, 242, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(229, 226, 217, 0.85);
     }
-    .header-inner {
-      max-width: 1240px;
+
+    .topbar-inner {
+      max-width: 1220px;
       margin: 0 auto;
       padding: 12px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      flex-wrap: wrap;
-    }
-    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .brand-icon {
-      width: 36px; height: 36px; border-radius: 10px;
-      background: rgba(16,185,129,0.16);
-      border: 1px solid rgba(52,211,153,0.4);
-      display: flex; align-items: center; justify-content: center;
-      flex-shrink: 0;
-    }
-    .brand h1 { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
-    .brand-sub { font-size: 11px; color: #CBD5E1; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .offline-pill {
-      display: inline-flex; align-items: center; gap: 4px;
-      padding: 1px 7px; border-radius: 999px;
-      background: rgba(16,185,129,0.2); color: #6EE7B7;
-      font-size: 10px; font-weight: 700;
-    }
-    .header-actions { display: flex; align-items: center; gap: 8px; }
-    .nav {
-      display: flex; gap: 4px; background: var(--navy-2);
-      padding: 4px; border-radius: 12px;
-    }
-    .nav-btn {
-      padding: 7px 11px; border-radius: 9px; font-size: 12px; font-weight: 600;
-      color: #CBD5E1; display: inline-flex; align-items: center; gap: 5px;
-      transition: background 0.15s, color 0.15s;
-    }
-    .nav-btn:hover { color: #fff; }
-    .nav-btn.active { background: #fff; color: var(--navy); }
-    .badge-count {
-      font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px;
-      background: #334155; color: #F1F5F9;
-    }
-    .nav-btn.active .badge-count { background: #E2E8F0; color: var(--navy); }
-    .btn-install {
-      background: var(--emerald); color: #fff;
-      padding: 8px 12px; border-radius: 10px; font-size: 12px; font-weight: 700;
-      display: inline-flex; align-items: center; gap: 6px;
-      transition: background 0.15s;
-    }
-    .btn-install:hover { background: #047857; }
-
-    /* Layout */
-    .container { max-width: 1240px; margin: 0 auto; padding: 18px 16px 40px; }
-    .grid-main { display: grid; grid-template-columns: 1fr; gap: 18px; align-items: start; }
-    @media (min-width: 1024px) {
-      .grid-main { grid-template-columns: 5fr 7fr; }
-    }
-    .stack { display: flex; flex-direction: column; gap: 16px; }
-
-    /* Cards */
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px 18px;
-      box-shadow: var(--shadow);
-    }
-    .card-title {
-      font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;
-      color: var(--navy); display: flex; align-items: center; gap: 7px;
-    }
-    .card-head {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px;
-      flex-wrap: wrap;
     }
 
-    /* Alert Banner */
-    .error-banner {
-      background: var(--red-bg);
-      border: 1px solid var(--red-bd);
-      color: #7F1D1D;
-      border-radius: var(--radius);
-      padding: 14px 16px;
-      display: flex; gap: 12px; align-items: flex-start;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
     }
-    .error-banner strong { display: block; font-size: 14px; color: #991B1B; }
-    .error-banner p { font-size: 13px; margin-top: 2px; }
-    .error-banner .detail { font-size: 11px; color: #B91C1C; margin-top: 5px; }
 
-    /* Stop Rows (Multi-stop) */
-    .stops-list { display: flex; flex-direction: column; gap: 10px; }
-    .stop-item {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
+    .brand-mark {
+      width: 38px;
+      height: 38px;
       border-radius: 12px;
-      padding: 10px 12px;
-      display: flex; flex-direction: column; gap: 7px;
-      position: relative;
-    }
-    .stop-item.invalid { border-color: #FCA5A5; background: #FFF5F5; }
-    .stop-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .stop-badge {
-      display: inline-flex; align-items: center; gap: 6px;
-      font-size: 11px; font-weight: 700; color: var(--navy);
-    }
-    .stop-dot {
-      width: 22px; height: 22px; border-radius: 999px;
-      color: #fff; font-size: 11px; font-weight: 800;
-      display: inline-flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #0F766E 0%, #115E59 100%);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 12px -4px rgba(15, 118, 110, 0.45);
       flex-shrink: 0;
     }
-    .dot-pickup { background: var(--emerald); }
-    .dot-mid { background: var(--sky); }
-    .dot-dest { background: var(--red); }
-    .stop-actions { display: flex; align-items: center; gap: 4px; }
-    .icon-btn {
-      width: 26px; height: 26px; border-radius: 7px;
-      border: 1px solid var(--border); background: #fff;
-      color: #475569; font-size: 12px; font-weight: 700;
-      display: inline-flex; align-items: center; justify-content: center;
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .icon-btn:hover:not(:disabled) { background: #E2E8F0; color: var(--navy); }
-    .icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-    .icon-btn.del:hover:not(:disabled) { background: var(--red-bg); color: var(--red); border-color: var(--red-bd); }
 
-    .field-grid { display: grid; grid-template-columns: 1fr; gap: 6px; }
+    .brand-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
 
-    /* Searchable Location Dropdown (Combobox) */
-    .combo { position: relative; width: 100%; }
-    .combo-trigger {
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #10B981;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .desktop-nav {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
+      padding: 4px;
+      border-radius: var(--r-pill);
+    }
+
+    @media (min-width: 768px) {
+      .desktop-nav { display: inline-flex; }
+    }
+
+    .tab-btn {
+      min-height: 36px;
+      padding: 0 14px;
+      border-radius: var(--r-pill);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.18s var(--ease), color 0.18s var(--ease), box-shadow 0.18s var(--ease);
+    }
+
+    .tab-btn:hover { color: var(--ink); }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .count-pill {
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: var(--r-pill);
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--line);
+      color: var(--ink-2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tab-btn.active .count-pill {
+      background: var(--brand-soft);
+      color: var(--brand-ink);
+    }
+
+    .install-btn {
+      min-height: 40px;
+      padding: 0 14px;
+      border-radius: var(--r-pill);
+      background: var(--ink);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      transition: transform 0.14s var(--ease), background 0.16s var(--ease);
+    }
+
+    .install-btn:hover { background: #27272A; transform: translateY(-1px); }
+    .install-btn:active { transform: scale(0.97); }
+
+    /* ================= LAYOUT ================= */
+    .shell {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 18px 16px 0;
+    }
+
+    .calc-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (min-width: 1024px) {
+      .calc-grid {
+        grid-template-columns: minmax(0, 1.18fr) minmax(380px, 0.92fr);
+        gap: 22px;
+      }
+      .sticky-col {
+        position: sticky;
+        top: 80px;
+      }
+    }
+
+    .stack { display: flex; flex-direction: column; gap: 16px; }
+    .narrow { max-width: 820px; margin: 0 auto; }
+
+    /* ================= CARDS ================= */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    @media (min-width: 640px) {
+      .panel { padding: 20px 22px; }
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .pi-brand { background: var(--brand-soft); color: var(--brand); }
+    .pi-amber { background: var(--amber-soft); color: var(--amber); }
+    .pi-indigo { background: var(--indigo-soft); color: var(--indigo); }
+    .pi-ink { background: var(--surface-soft); color: var(--ink-2); }
+
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--subtle);
+    }
+
+    .hint { font-size: 12px; color: var(--muted); }
+
+    /* ================= ERROR BANNER ================= */
+    .alert-danger {
+      background: var(--danger-soft);
+      border: 1px solid var(--danger-line);
+      border-radius: var(--r-lg);
+      padding: 14px 16px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      color: #7F1D1D;
+    }
+
+    .alert-danger strong {
+      display: block;
+      font-size: 14px;
+      font-weight: 800;
+      color: #991B1B;
+    }
+
+    .alert-danger p { font-size: 13px; margin-top: 2px; }
+    .alert-danger .alert-detail { font-size: 12px; color: var(--danger); margin-top: 4px; }
+
+    /* ================= BUTTONS ================= */
+    .btn {
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: var(--r-md);
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: transform 0.14s var(--ease), background 0.16s var(--ease), border-color 0.16s var(--ease), box-shadow 0.16s var(--ease);
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-brand {
+      background: var(--brand);
+      color: #fff;
+      box-shadow: 0 4px 14px -4px rgba(15, 118, 110, 0.45);
+    }
+    .btn-brand:hover { background: var(--brand-hover); transform: translateY(-1px); }
+
+    .btn-ink {
+      background: var(--ink);
+      color: #fff;
+    }
+    .btn-ink:hover { background: #27272A; transform: translateY(-1px); }
+
+    .btn-soft {
+      background: var(--surface-soft);
+      color: var(--ink);
+      border: 1px solid var(--line);
+    }
+    .btn-soft:hover { background: #EAE6DC; border-color: var(--line-strong); }
+
+    .btn-sm { min-height: 36px; padding: 0 12px; font-size: 12px; border-radius: var(--r-sm); }
+
+    .btn-danger-soft {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid var(--danger-line);
+    }
+    .btn-danger-soft:hover { background: #FEE2E2; }
+
+    .btn-add-stop {
       width: 100%;
       min-height: 44px;
-      padding: 8px 12px;
-      border: 1px solid var(--border-strong);
-      border-radius: 10px;
-      background: #fff;
+      border-radius: var(--r-md);
+      border: 1.5px dashed var(--line-strong);
+      background: var(--surface-tint);
+      color: var(--ink-2);
       font-size: 13px;
-      color: var(--text);
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: all 0.16s var(--ease);
+    }
+    .btn-add-stop:hover {
+      border-color: var(--brand);
+      background: var(--brand-soft);
+      color: var(--brand-ink);
+    }
+
+    /* ================= TIMELINE STOP BUILDER ================= */
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+    }
+
+    .stop-row {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr);
+      gap: 12px;
+      align-items: stretch;
+      position: relative;
+    }
+
+    .rail {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 12px;
+    }
+
+    .node {
+      width: 26px;
+      height: 26px;
+      border-radius: var(--r-pill);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: #fff;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 2;
+      box-shadow: 0 0 0 4px var(--surface);
+    }
+
+    .node-pickup { background: var(--brand); }
+    .node-mid { background: var(--sky); }
+    .node-dest { background: var(--amber); }
+    .node-bad { background: var(--danger); }
+
+    .rail-line {
+      width: 2px;
+      flex: 1;
+      background: repeating-linear-gradient(
+        to bottom,
+        var(--line-strong) 0px,
+        var(--line-strong) 5px,
+        transparent 5px,
+        transparent 9px
+      );
+      margin-top: 4px;
+      margin-bottom: -14px;
+      min-height: 18px;
+    }
+
+    .stop-card {
+      background: var(--surface-tint);
+      border: 1px solid var(--line);
+      border-radius: var(--r-md);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+      transition: border-color 0.16s var(--ease), background 0.16s var(--ease);
+    }
+
+    .stop-card.invalid {
+      background: var(--danger-soft);
+      border-color: var(--danger-line);
+    }
+
+    .stop-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .stop-role {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .stop-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .icon-ctrl {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink-2);
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      transition: all 0.14s var(--ease);
+    }
+
+    .icon-ctrl:hover:not(:disabled) {
+      border-color: var(--line-strong);
+      background: var(--surface-soft);
+      color: var(--ink);
+    }
+    .icon-ctrl:disabled { opacity: 0.32; cursor: not-allowed; }
+    .icon-ctrl.del:hover:not(:disabled) {
+      background: var(--danger-soft);
+      border-color: var(--danger-line);
+      color: var(--danger);
+    }
+
+    .stop-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .coord-ok { color: var(--brand-ink); font-weight: 600; }
+    .coord-bad { color: var(--danger); font-weight: 700; }
+
+    /* ================= SEARCHABLE COMBOBOX ================= */
+    .combo { position: relative; width: 100%; }
+
+    .combo-trigger {
+      width: 100%;
+      min-height: 46px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
       text-align: left;
-      transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+      transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
     }
-    .combo-trigger:hover {
-      border-color: var(--emerald);
-      background: #FCFFFD;
-    }
+
+    .combo-trigger:hover { border-color: var(--brand); }
     .combo-trigger[aria-expanded="true"] {
-      border-color: var(--emerald);
-      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.14);
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
     }
-    .combo-trigger-text {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-      flex: 1;
-    }
-    .combo-trigger-main {
+
+    .combo-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+    .combo-main {
+      font-size: 14px;
       font-weight: 700;
-      color: var(--navy);
+      color: var(--ink);
+      line-height: 1.25;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      line-height: 1.25;
     }
-    .combo-trigger-sub {
+    .combo-sub {
       font-size: 11px;
       color: var(--muted);
+      line-height: 1.2;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      line-height: 1.2;
     }
-    .combo-chevron {
+
+    .combo-chev {
       width: 16px;
       height: 16px;
+      color: var(--subtle);
       flex-shrink: 0;
-      color: var(--muted);
-      transition: transform 0.18s ease;
+      transition: transform 0.18s var(--ease);
     }
-    .combo-trigger[aria-expanded="true"] .combo-chevron {
+    .combo-trigger[aria-expanded="true"] .combo-chev {
       transform: rotate(180deg);
-      color: var(--emerald);
+      color: var(--brand);
     }
+
     .combo-panel {
       position: absolute;
       left: 0;
       right: 0;
       top: calc(100% + 6px);
-      z-index: 60;
-      background: #fff;
-      border: 1px solid var(--border-strong);
-      border-radius: 12px;
+      z-index: 65;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: 14px;
       box-shadow: var(--shadow-lg);
       overflow: hidden;
-      display: flex;
-      flex-direction: column;
     }
-    .combo-search-wrap {
-      padding: 8px;
-      background: var(--surface-2);
-      border-bottom: 1px solid var(--border);
+
+    .combo-search-bar {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--surface-tint);
+      border-bottom: 1px solid var(--line);
     }
-    .combo-search-icon {
-      width: 15px;
-      height: 15px;
-      color: var(--muted);
-      flex-shrink: 0;
-    }
-    .combo-search {
+
+    .combo-search-input {
       width: 100%;
       border: none;
       background: transparent;
       font-size: 13px;
-      color: var(--text);
+      color: var(--ink);
       outline: none;
-      padding: 2px 0;
+      padding: 4px 0;
     }
-    .combo-search::placeholder { color: #94A3B8; }
+
     .combo-clear {
-      width: 22px;
-      height: 22px;
-      border-radius: 999px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: var(--r-pill);
+      display: grid;
+      place-items: center;
       font-size: 12px;
-      color: #64748B;
+      color: var(--muted);
       flex-shrink: 0;
     }
-    .combo-clear:hover { background: #E2E8F0; color: var(--navy); }
+    .combo-clear:hover { background: var(--line); color: var(--ink); }
+
     .combo-meta {
-      padding: 4px 10px;
+      padding: 5px 12px;
       font-size: 10px;
       font-weight: 700;
-      color: var(--muted);
-      background: #F8FAFC;
-      border-bottom: 1px solid #F1F5F9;
+      color: var(--subtle);
+      background: var(--surface);
+      border-bottom: 1px solid #F3F1EC;
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
+
     .combo-list {
-      max-height: 232px;
+      max-height: 240px;
       overflow-y: auto;
       padding: 4px;
       list-style: none;
     }
-    .combo-option {
+
+    .combo-opt {
       width: 100%;
-      min-height: 40px;
+      min-height: 44px;
       padding: 7px 10px;
-      border-radius: 8px;
+      border-radius: 9px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
       text-align: left;
-      cursor: pointer;
       transition: background 0.12s ease;
     }
-    .combo-option:hover,
-    .combo-option.active {
-      background: var(--emerald-bg);
-    }
-    .combo-option[aria-selected="true"] {
-      background: #ECFDF5;
-    }
-    .combo-opt-main {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--navy);
-      display: block;
-      line-height: 1.25;
-    }
-    .combo-opt-sub {
-      font-size: 11px;
-      color: var(--muted);
-      display: block;
-      line-height: 1.2;
-    }
-    .combo-opt-tag {
+
+    .combo-opt:hover, .combo-opt.active { background: var(--brand-soft); }
+    .combo-opt[aria-selected="true"] { background: #E6FAF7; }
+
+    .combo-opt-name { display: block; font-size: 13px; font-weight: 700; color: var(--ink); line-height: 1.25; }
+    .combo-opt-sub { display: block; font-size: 11px; color: var(--muted); line-height: 1.2; }
+    .combo-opt-region {
       font-size: 10px;
       font-weight: 700;
-      color: #065F46;
-      background: #D1FAE5;
+      color: var(--brand-ink);
+      background: var(--brand-soft);
+      border: 1px solid var(--brand-line);
       padding: 2px 7px;
-      border-radius: 999px;
+      border-radius: var(--r-pill);
       white-space: nowrap;
       flex-shrink: 0;
     }
-    .combo-opt-check {
-      color: var(--emerald);
-      font-weight: 800;
-      font-size: 13px;
-      flex-shrink: 0;
-    }
     .combo-empty {
-      padding: 16px 12px;
+      padding: 18px 12px;
       text-align: center;
       font-size: 12px;
       color: var(--muted);
     }
-    @media (prefers-reduced-motion: reduce) {
-      .combo-trigger, .combo-chevron, .combo-option, .btn-install, .btn-add-stop, .chip, .nav-btn, .slider, .slider::before {
-        transition: none !important;
-      }
-    }
-    .input, .select {
-      width: 100%;
-      padding: 8px 10px;
-      border: 1px solid var(--border-strong);
-      border-radius: 10px;
-      background: #fff;
-      font-size: 13px;
-      color: var(--text);
-    }
-    .input::placeholder { color: #94A3B8; }
-    .stop-meta { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .stop-meta .ok { color: var(--emerald); font-weight: 600; }
-    .stop-meta .bad { color: var(--red); font-weight: 600; }
 
-    .btn-add-stop {
-      width: 100%;
-      padding: 9px 12px;
-      border: 1.5px dashed #94A3B8;
-      border-radius: 12px;
-      background: var(--surface-2);
-      color: var(--navy);
-      font-size: 12px; font-weight: 700;
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      transition: all 0.15s;
-    }
-    .btn-add-stop:hover { border-color: var(--emerald); background: var(--emerald-bg); color: var(--emerald); }
-
-    /* Chips */
-    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    /* ================= CHIPS ================= */
+    .chip-group { display: flex; flex-wrap: wrap; gap: 6px; }
     .chip {
-      padding: 5px 10px; border-radius: 8px;
-      font-size: 11px; font-weight: 600;
-      background: var(--surface-2); border: 1px solid var(--border); color: #334155;
-      transition: all 0.15s;
+      min-height: 32px;
+      padding: 0 11px;
+      border-radius: var(--r-pill);
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
+      color: var(--ink-2);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.14s var(--ease);
     }
-    .chip:hover { background: var(--emerald-bg); border-color: var(--emerald-bd); color: var(--emerald); }
-    .chip.active { background: var(--navy); color: #fff; border-color: var(--navy); }
-    .chip.danger { background: var(--red-bg); color: var(--red); border-color: var(--red-bd); }
-    .chip.toll { background: var(--violet-bg); color: var(--violet); border-color: var(--violet-bd); }
+    .chip:hover {
+      background: var(--brand-soft);
+      border-color: var(--brand-line);
+      color: var(--brand-ink);
+    }
+    .chip.active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #fff;
+    }
+    .chip.toll {
+      background: var(--indigo-soft);
+      border-color: var(--indigo-line);
+      color: var(--indigo);
+      font-weight: 700;
+    }
+    .chip.danger {
+      background: var(--danger-soft);
+      border-color: var(--danger-line);
+      color: var(--danger);
+    }
 
-    /* Segmented toggle */
-    .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #E2E8F0; padding: 4px; border-radius: 12px; }
+    /* ================= SLIDING TRIP SEGMENT ================= */
+    .seg-wrap {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 4px;
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
+      border-radius: var(--r-pill);
+    }
+    .seg-thumb {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 4px;
+      width: calc(50% - 4px);
+      background: var(--surface);
+      border-radius: var(--r-pill);
+      box-shadow: var(--shadow-xs), 0 2px 6px rgba(24, 24, 27, 0.06);
+      transition: transform 0.24s var(--ease);
+      pointer-events: none;
+    }
+    .seg-wrap[data-active="roundtrip"] .seg-thumb {
+      transform: translateX(100%);
+    }
     .seg-btn {
-      padding: 8px 10px; border-radius: 9px; font-size: 13px; font-weight: 700; color: #475569;
+      position: relative;
+      z-index: 1;
+      min-height: 40px;
+      border-radius: var(--r-pill);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      transition: color 0.18s var(--ease);
     }
-    .seg-btn.active { background: #fff; color: var(--navy); box-shadow: var(--shadow); }
+    .seg-btn.active { color: var(--ink); }
 
-    .fee-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .label { display: block; font-size: 11px; font-weight: 700; color: #334155; margin-bottom: 4px; }
-    .box-muted {
-      background: var(--surface-2); border: 1px solid var(--border);
-      border-radius: 12px; padding: 10px 12px;
+    /* ================= INPUTS & FEE TILES ================= */
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-2);
+      margin-bottom: 5px;
     }
-    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .hint { font-size: 11px; color: var(--muted); }
 
-    /* Offline Unclickable Map */
-    .map-card { padding: 0; overflow: hidden; }
-    .map-head {
-      padding: 10px 14px; border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    .input {
+      width: 100%;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
     }
+    .input::placeholder { color: #A8A29E; font-weight: 500; }
+    .input:focus {
+      outline: none;
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
+    }
+
+    .input-prefix-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .input-prefix {
+      position: absolute;
+      left: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--subtle);
+      pointer-events: none;
+    }
+    .input-prefix-wrap .input { padding-left: 28px; }
+
+    .fee-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (min-width: 560px) {
+      .fee-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    .ferry-box .field-label { color: var(--sky); }
+    .ferry-box .input {
+      border-color: var(--sky-line);
+      background: var(--sky-soft);
+    }
+
+    .soft-box {
+      background: var(--surface-tint);
+      border: 1px solid var(--line);
+      border-radius: var(--r-md);
+      padding: 12px 14px;
+    }
+
+    .toll-banner {
+      background: var(--indigo-soft);
+      border: 1px solid var(--indigo-line);
+      border-radius: var(--r-md);
+      padding: 12px 14px;
+    }
+
+    /* ================= CUSTOM DETAILS ================= */
+    details.tester {
+      margin-top: 12px;
+      border-top: 1px solid var(--line);
+      padding-top: 10px;
+    }
+    details.tester summary {
+      cursor: pointer;
+      list-style: none;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 0;
+    }
+    details.tester summary::-webkit-details-marker { display: none; }
+    .coord-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+    }
+
+    /* ================= RECEIPT-STYLE LIVE QUOTE CARD ================= */
+    .quote-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .quote-top {
+      padding: 20px 22px 16px;
+      background: linear-gradient(180deg, #FCFCFA 0%, #FFFFFF 100%);
+      border-bottom: 1px dashed var(--line-strong);
+    }
+
+    .quote-badges {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
     .pill {
-      display: inline-flex; align-items: center; gap: 5px;
-      padding: 3px 9px; border-radius: 999px;
-      font-size: 11px; font-weight: 700; border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: var(--r-pill);
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid transparent;
     }
-    .pill.ok { background: var(--emerald-bg); color: var(--emerald); border-color: var(--emerald-bd); }
-    .pill.bad { background: var(--red-bg); color: var(--red); border-color: var(--red-bd); }
-    .pill.lock { background: #F1F5F9; color: #334155; border-color: var(--border-strong); }
-    .map-wrap {
-      background: linear-gradient(180deg, #E0F2FE 0%, #ECFEFF 100%);
+    .pill-ok { background: var(--brand-soft); color: var(--brand-ink); border-color: var(--brand-line); }
+    .pill-bad { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-line); }
+    .pill-neutral { background: var(--surface-soft); color: var(--ink-2); border-color: var(--line); }
+
+    .quote-amount {
+      font-size: clamp(2rem, 5vw, 2.75rem);
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1.05;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .quote-route {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 6px;
+      line-height: 1.35;
+    }
+
+    .quote-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 12px 22px;
+      background: var(--surface-tint);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .kpi {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .kpi-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--subtle);
+    }
+    .kpi-val {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-val.accent { color: var(--brand-ink); }
+    .kpi-val.warm { color: var(--amber); }
+
+    /* Horizontal Segmented Cost Bar */
+    .cost-bar-section {
+      padding: 14px 22px 6px;
+    }
+    .cost-bar-track {
+      height: 10px;
+      border-radius: var(--r-pill);
+      overflow: hidden;
+      display: flex;
+      gap: 2px;
+      background: var(--surface-soft);
+    }
+    .cost-bar-seg {
+      height: 100%;
+      transition: width 0.25s var(--ease);
+    }
+    .cost-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      display: inline-block;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+
+    /* Breakdown Table */
+    .bd-wrap { padding: 8px 22px 16px; }
+    table.bd { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.bd td {
+      padding: 8px 0;
+      border-bottom: 1px solid #F1EFE9;
+      color: var(--ink-2);
+    }
+    table.bd td:last-child {
+      text-align: right;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      padding-left: 10px;
+    }
+    table.bd tr.total-row td {
+      border-bottom: none;
+      border-top: 2px solid var(--ink);
+      padding-top: 11px;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    /* Legs Strip */
+    .legs-wrap {
+      padding: 14px 22px 18px;
+      border-top: 1px solid var(--line);
+      background: var(--surface-tint);
+    }
+    .legs-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .leg-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      font-size: 12px;
+    }
+    .leg-tolls { font-size: 11px; color: var(--indigo); font-weight: 600; margin-top: 2px; }
+
+    /* ================= OFFLINE MAP ================= */
+    .map-panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+    .map-bar {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .map-canvas {
+      background: linear-gradient(180deg, #E6F4F9 0%, #EDF8FB 100%);
       padding: 10px;
       display: flex;
       justify-content: center;
       align-items: center;
+      pointer-events: none;
       user-select: none;
       -webkit-user-select: none;
-      pointer-events: none; /* STRICTLY UNCLICKABLE */
     }
-    .map-svg { width: 100%; max-width: 540px; height: 320px; display: block; }
+    .map-svg {
+      width: 100%;
+      max-width: 480px;
+      height: 300px;
+      display: block;
+    }
 
-    /* Result Hero */
-    .hero {
-      background: var(--navy); color: #fff;
-      border-radius: var(--radius); padding: 20px;
-      box-shadow: var(--shadow);
-      display: flex; flex-direction: column; gap: 14px;
+    /* ================= HISTORY ================= */
+    .hist-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r-md);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow-xs);
     }
-    .hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
-    .hero-kicker { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #34D399; }
-    .hero-total { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; margin-top: 4px; }
-    .hero-route { font-size: 12px; color: #CBD5E1; margin-top: 4px; }
-    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
-    .btn-dark {
-      background: var(--navy-2); color: #fff; border: 1px solid #334155;
-      padding: 8px 12px; border-radius: 10px; font-size: 12px; font-weight: 700;
-    }
-    .btn-dark:hover { background: #334155; }
-    .btn-primary {
-      background: var(--emerald); color: #fff;
-      padding: 8px 12px; border-radius: 10px; font-size: 12px; font-weight: 700;
-    }
-    .btn-primary:hover { background: #047857; }
-    .btn-subtle {
-      background: #E2E8F0; color: var(--navy);
-      padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 700;
-    }
-    .btn-subtle:hover { background: #CBD5E1; }
+    .hist-title { font-size: 14px; font-weight: 700; color: var(--ink); }
+    .hist-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .hist-price { font-size: 16px; font-weight: 800; color: var(--brand-ink); font-variant-numeric: tabular-nums; }
 
-    .metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-    @media (min-width: 520px) { .metrics { grid-template-columns: repeat(4, 1fr); } }
-    .metric { background: rgba(255,255,255,0.06); border-radius: 10px; padding: 9px 10px; text-align: center; }
-    .metric-label { font-size: 10px; color: #94A3B8; text-transform: uppercase; font-weight: 700; }
-    .metric-val { font-size: 14px; font-weight: 800; margin-top: 2px; }
-    .metric-val.amber { color: #FBBF24; }
-    .metric-val.emerald { color: #34D399; }
-
-    /* Leg list */
-    .legs-list { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
-    .leg-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 7px 10px; background: rgba(255,255,255,0.06); border-radius: 9px;
-      font-size: 12px;
+    /* ================= SETTINGS ================= */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
     }
-    .leg-tolls { font-size: 10px; color: #C4B5FD; margin-top: 1px; }
-
-    /* Breakdown table + SVG chart */
-    .breakdown-grid { display: grid; grid-template-columns: 1fr; gap: 18px; align-items: center; }
-    @media (min-width: 680px) { .breakdown-grid { grid-template-columns: 7fr 5fr; } }
-    table.bd { width: 100%; border-collapse: collapse; font-size: 13px; }
-    table.bd td { padding: 8px 0; border-bottom: 1px solid #F1F5F9; }
-    table.bd td:last-child { text-align: right; font-weight: 700; white-space: nowrap; }
-    table.bd tr.total td { border-bottom: none; border-top: 2px solid var(--navy); padding-top: 10px; font-size: 15px; font-weight: 800; }
-    .dot-swatch { display: inline-block; width: 9px; height: 9px; border-radius: 999px; margin-right: 7px; vertical-align: middle; }
-    .donut-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-    .donut-legend { display: flex; flex-wrap: wrap; gap: 6px 10px; justify-content: center; font-size: 11px; color: #475569; }
-
-    /* History & Settings */
-    .narrow { max-width: 820px; margin: 0 auto; }
-    .hist-item {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
-      padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-      box-shadow: var(--shadow);
+    @media (min-width: 560px) {
+      .preset-grid { grid-template-columns: repeat(4, 1fr); }
     }
-    .preset-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-    @media (min-width: 560px) { .preset-grid { grid-template-columns: repeat(4, 1fr); } }
-    .preset-btn {
-      padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); text-align: left;
+    .preset-card {
+      min-height: 58px;
+      padding: 10px 12px;
+      border-radius: var(--r-md);
+      border: 1px solid var(--line);
+      background: var(--surface-tint);
+      text-align: left;
+      transition: all 0.15s var(--ease);
     }
-    .preset-btn:hover { border-color: var(--emerald); background: var(--emerald-bg); }
-    .preset-btn strong { display: block; font-size: 12px; }
-    .preset-btn span { font-size: 11px; color: var(--muted); }
+    .preset-card:hover {
+      border-color: var(--brand);
+      background: var(--brand-soft);
+    }
+    .preset-card.active {
+      border-color: var(--brand);
+      background: var(--brand-soft);
+      box-shadow: 0 0 0 1px var(--brand);
+    }
+    .preset-card strong { display: block; font-size: 13px; color: var(--ink); }
+    .preset-card span { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
-    .settings-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
-    @media (min-width: 560px) { .settings-grid { grid-template-columns: repeat(2, 1fr); } }
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 560px) {
+      .settings-grid { grid-template-columns: repeat(2, 1fr); }
+    }
 
-    /* Switch */
-    .switch { position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink: 0; }
+    /* Tactile Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 28px;
+      flex-shrink: 0;
+    }
     .switch input { opacity: 0; width: 0; height: 0; }
-    .slider {
-      position: absolute; cursor: pointer; inset: 0;
-      background: #CBD5E1; border-radius: 999px; transition: 0.2s;
+    .switch-track {
+      position: absolute;
+      inset: 0;
+      cursor: pointer;
+      background: var(--line-strong);
+      border-radius: var(--r-pill);
+      transition: background 0.2s var(--ease);
     }
-    .slider::before {
-      content: ""; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px;
-      background: #fff; border-radius: 999px; transition: 0.2s;
+    .switch-track::before {
+      content: "";
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      left: 3px;
+      top: 3px;
+      background: #fff;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      transition: transform 0.2s var(--ease);
     }
-    .switch input:checked + .slider { background: var(--sky); }
-    .switch input:checked + .slider::before { transform: translateX(20px); }
+    .switch input:checked + .switch-track { background: var(--sky); }
+    .switch input:checked + .switch-track::before { transform: translateX(20px); }
+    .switch input:focus-visible + .switch-track {
+      outline: 2.5px solid var(--brand);
+      outline-offset: 2px;
+    }
 
-    /* Modal & Toast */
+    /* ================= MOBILE BOTTOM NAV & SUMMARY ================= */
+    .mobile-summary-bar {
+      display: flex;
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: calc(68px + env(safe-area-inset-bottom));
+      z-index: 48;
+      background: var(--ink);
+      color: #fff;
+      border-radius: var(--r-md);
+      padding: 10px 14px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 12px 28px -8px rgba(24, 24, 27, 0.45);
+    }
+    @media (min-width: 1024px) {
+      .mobile-summary-bar { display: none !important; }
+    }
+
+    .bottom-nav {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--line);
+      padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+    }
+    @media (min-width: 768px) {
+      .bottom-nav { display: none; }
+    }
+    .bnav-btn {
+      min-height: 46px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--subtle);
+    }
+    .bnav-btn.active {
+      color: var(--brand);
+      background: var(--brand-soft);
+    }
+
+    /* ================= MODAL & TOAST ================= */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(15,23,42,0.55); z-index: 80;
-      display: flex; align-items: center; justify-content: center; padding: 16px;
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(24, 24, 27, 0.48);
+      backdrop-filter: blur(4px);
+      display: grid;
+      place-items: center;
+      padding: 16px;
     }
     .modal {
-      background: #fff; border-radius: 18px; max-width: 480px; width: 100%;
-      padding: 20px; box-shadow: var(--shadow-lg); display: flex; flex-direction: column; gap: 14px;
+      width: 100%;
+      max-width: 460px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
-    .modal h3 { font-size: 17px; font-weight: 800; }
-    .step-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 11px 13px; font-size: 12px; }
-    .step-box strong { display: block; margin-bottom: 3px; font-size: 12px; }
+    .step-card {
+      background: var(--surface-tint);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 11px 13px;
+      font-size: 12px;
+      color: var(--ink-2);
+    }
+    .step-card strong { display: block; color: var(--ink); margin-bottom: 2px; }
 
     .toast {
-      position: fixed; bottom: 18px; right: 18px; z-index: 90;
-      background: var(--navy); color: #fff; font-size: 13px; font-weight: 600;
-      padding: 10px 14px; border-radius: 12px; box-shadow: var(--shadow-lg);
-      border: 1px solid #334155;
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      background: var(--ink);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 16px;
+      border-radius: var(--r-pill);
+      box-shadow: var(--shadow-lg);
+      white-space: nowrap;
+      max-width: calc(100vw - 32px);
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    details summary { cursor: pointer; font-size: 11px; font-weight: 700; color: #475569; list-style: none; padding: 4px 0; }
-    details summary::-webkit-details-marker { display: none; }
+
+    .row-between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
   </style>
 </head>
 <body>
 
-  <!-- Header -->
-  <header class="header">
-    <div class="header-inner">
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="topbar-inner">
       <div class="brand">
-        <div class="brand-icon" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="6" cy="19" r="3"></circle>
-            <path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"></path>
-            <circle cx="18" cy="5" r="3"></circle>
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="6" cy="18" r="3"></circle>
+            <path d="M9 18h6a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6"></path>
+            <circle cx="18" cy="4" r="3"></circle>
           </svg>
         </div>
-        <div>
-          <h1>Luzon Fare Calculator</h1>
-          <div class="brand-sub">
+        <div style="min-width:0;">
+          <h1 class="brand-title">Luzon Fare Calculator</h1>
+          <div class="brand-meta">
+            <span class="status-dot" aria-hidden="true"></span>
             <span id="scopeSubtitle">Mainland Luzon + Metro Manila + Bicol</span>
-            <span class="offline-pill">● Offline Ready</span>
           </div>
         </div>
       </div>
 
-      <div class="header-actions">
-        <nav class="nav" aria-label="Main navigation">
-          <button id="navCalc" type="button" class="nav-btn active">Calculator</button>
-          <button id="navHistory" type="button" class="nav-btn">History <span id="historyBadge" class="badge-count">0</span></button>
-          <button id="navSettings" type="button" class="nav-btn">Settings</button>
-        </nav>
-        <button id="openInstallBtn" type="button" class="btn-install" title="Download o i-install bilang app">
-          ↓ App
-        </button>
-      </div>
+      <nav class="desktop-nav" aria-label="Main navigation">
+        <button id="navCalc" type="button" class="tab-btn active">Calculator</button>
+        <button id="navHistory" type="button" class="tab-btn">History <span id="historyBadge" class="count-pill">0</span></button>
+        <button id="navSettings" type="button" class="tab-btn">Settings</button>
+      </nav>
+
+      <button id="openInstallBtn" type="button" class="install-btn" aria-label="I-download o i-install bilang app">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M5 21h14"></path>
+        </svg>
+        <span>App</span>
+      </button>
     </div>
   </header>
 
-  <main class="container">
+  <main class="shell">
 
-    <!-- ==================== VIEW: CALCULATOR ==================== -->
-    <section id="viewCalc" class="grid-main">
+    <!-- ==================== CALCULATOR VIEW ==================== -->
+    <section id="viewCalc" class="calc-grid">
 
-      <!-- LEFT COLUMN -->
+      <!-- LEFT: ROUTE & FEES COMPOSER -->
       <div class="stack">
 
-        <!-- Exact Luzon-Only Validation Error -->
-        <div id="luzonErrorBanner" class="error-banner hidden" role="alert">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2.2" style="flex-shrink:0;margin-top:2px;">
+        <!-- Validation Error Banner -->
+        <div id="luzonErrorBanner" class="alert-danger hidden" role="alert">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B91C1C" stroke-width="2.2" style="flex-shrink:0;margin-top:2px;" aria-hidden="true">
             <path d="M12 2 3 6v6c0 5.5 3.8 9.7 9 11 5.2-1.3 9-5.5 9-11V6l-9-4Z"></path>
             <path d="M12 8v4M12 16h.01"></path>
           </svg>
           <div>
             <strong>Luzon-only ang calculator na ito.</strong>
             <p>Pumili lamang ng pickup at destination na nasa Luzon.</p>
-            <p id="luzonErrorDetail" class="detail"></p>
+            <p id="luzonErrorDetail" class="alert-detail"></p>
           </div>
         </div>
 
-        <!-- Multi-Stop Route Builder Card -->
-        <div class="card">
-          <div class="card-head">
-            <h2 class="card-title">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-              Ruta (Luzon Only · Multi-Stop)
+        <!-- Route Builder Card -->
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">
+              <span class="panel-icon pi-brand" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+              </span>
+              Ruta &amp; Mga Stop
             </h2>
-            <button id="reverseStopsBtn" type="button" class="btn-subtle">⇅ Baligtarin</button>
+            <button id="reverseStopsBtn" type="button" class="btn btn-soft btn-sm">⇅ Baligtarin</button>
           </div>
 
-          <div id="stopsList" class="stops-list"></div>
+          <div id="stopsList" class="timeline"></div>
 
-          <div style="margin-top:10px;">
+          <div style="margin-top:12px;">
             <button id="addStopBtn" type="button" class="btn-add-stop">
-              + Magdagdag ng Stop (Maramihang Pupuntahan)
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              Magdagdag ng Stop sa Gitna
             </button>
           </div>
 
-          <!-- Quick Destinations -->
-          <div style="margin-top:12px;">
-            <p class="label" style="color:var(--muted); text-transform:uppercase; font-size:10px;">Mabilisang Final Destination</p>
-            <div id="quickDestChips" class="chip-row"></div>
+          <div style="margin-top:14px;">
+            <div class="eyebrow" style="margin-bottom:7px;">Mabilisang Final Destination</div>
+            <div id="quickDestChips" class="chip-group"></div>
           </div>
 
-          <!-- Validation Tester -->
-          <details style="margin-top:12px; border-top:1px solid var(--border); padding-top:8px;">
-            <summary>▾ Test Luzon-Only Block (Visayas / Mindanao / Custom Coordinates)</summary>
-            <div class="box-muted" style="margin-top:8px; display:flex; flex-direction:column; gap:8px;">
-              <div class="chip-row" style="align-items:center;">
+          <details class="tester">
+            <summary>
+              <span>Custom Coordinate / Test Luzon-Only Validation</span>
+              <span aria-hidden="true">▾</span>
+            </summary>
+            <div class="soft-box" style="margin-top:8px; display:flex; flex-direction:column; gap:10px;">
+              <div class="chip-group" style="align-items:center;">
                 <span class="hint">Subukan (blocked):</span>
                 <button type="button" data-test-city="Cebu City" class="chip danger">Cebu</button>
                 <button type="button" data-test-city="Iloilo City" class="chip danger">Iloilo</button>
                 <button type="button" data-test-city="Davao City" class="chip danger">Davao</button>
               </div>
-              <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:6px;">
-                <input id="customLat" type="number" step="0.0001" class="input" placeholder="Lat (hal. 10.293)" />
-                <input id="customLng" type="number" step="0.0001" class="input" placeholder="Lng (hal. 123.902)" />
-                <button id="applyCustomCoord" type="button" class="btn-dark" style="padding:0 12px;">Set</button>
+              <div class="coord-row">
+                <input id="customLat" type="number" step="0.0001" class="input" placeholder="Lat (10.293)" aria-label="Custom Latitude" />
+                <input id="customLng" type="number" step="0.0001" class="input" placeholder="Lng (123.902)" aria-label="Custom Longitude" />
+                <button id="applyCustomCoord" type="button" class="btn btn-ink">Set</button>
               </div>
               <span class="hint">I-validate ang latitude/longitude gamit ang Mainland Luzon boundary polygon.</span>
             </div>
           </details>
         </div>
 
-        <!-- Trip Rules & Manual Fees -->
-        <div class="card stack" style="gap:12px;">
-          <h2 class="card-title">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2.2"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
-            Uri ng Biyahe, Toll &amp; Manual Fees
+        <!-- Trip Type, Tolls & Fees Card -->
+        <div class="panel stack" style="gap:14px;">
+          <h2 class="panel-title">
+            <span class="panel-icon pi-amber" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+            </span>
+            Uri ng Biyahe &amp; Mga Bayarin
           </h2>
 
-          <div class="seg">
+          <div class="seg-wrap" id="tripSeg" data-active="oneway">
+            <div class="seg-thumb" aria-hidden="true"></div>
             <button id="btnOneWay" type="button" class="seg-btn active">One Ride (1×)</button>
             <button id="btnRoundTrip" type="button" class="seg-btn">Balikan (2×)</button>
           </div>
 
-          <!-- Automatic Suggested Toll Roads -->
-          <div class="box-muted" style="background:var(--violet-bg); border-color:var(--violet-bd);">
+          <!-- Auto-detected Toll Roads -->
+          <div class="toll-banner">
             <div class="row-between" style="margin-bottom:6px;">
-              <span style="font-size:11px; font-weight:800; color:#5B21B6;">Auto-Suggested Toll Roads sa Ruta</span>
-              <span id="tollCountBadge" style="font-size:10px; font-weight:700; color:#6D28D9;">0 detected</span>
+              <span style="font-size:12px; font-weight:800; color:var(--indigo);">Na-detect na Toll Roads</span>
+              <span id="tollCountBadge" style="font-size:11px; font-weight:700; color:var(--indigo);">0 detected</span>
             </div>
-            <div id="suggestedTollsWrap" class="chip-row"></div>
-            <p class="hint" style="margin-top:6px; color:#5B21B6;">Awtomatikong pinapakita base sa dinaraanang corridor. I-input sa ibaba ang actual Toll / RFID amount (₱) dahil iba-iba ito per entry/exit at vehicle class.</p>
+            <div id="suggestedTollsWrap" class="chip-group"></div>
+            <p class="hint" style="margin-top:6px; color:#3730A3;">Ilagay sa ibaba ang actual Toll / RFID amount (₱) dahil iba-iba ito per entry/exit at vehicle class.</p>
           </div>
 
           <!-- Manual Distance Override -->
-          <div class="box-muted">
+          <div class="soft-box">
             <div class="row-between">
-              <label for="overrideToggle" style="font-size:12px; font-weight:700; display:flex; align-items:center; gap:7px; cursor:pointer;">
-                <input id="overrideToggle" type="checkbox" style="width:16px; height:16px; accent-color:#059669;" />
-                Manual distance override (total one-way km)
+              <label for="overrideToggle" style="font-size:13px; font-weight:700; display:flex; align-items:center; gap:8px; cursor:pointer;">
+                <input id="overrideToggle" type="checkbox" style="width:18px; height:18px; accent-color:#0F766E;" />
+                Manual override ng km (one-way)
               </label>
-              <span id="autoDistBadge" class="hint">Auto: -- km</span>
+              <span id="autoDistBadge" class="hint tabular" style="font-weight:700;">Auto: -- km</span>
             </div>
-            <div id="overrideInputWrap" class="hidden" style="margin-top:8px; display:flex; align-items:center; gap:8px;">
-              <input id="manualDistInput" type="number" min="1" step="0.1" class="input" placeholder="Ilagay ang exact one-way km" />
+            <div id="overrideInputWrap" class="hidden" style="margin-top:10px; display:flex; align-items:center; gap:8px;">
+              <input id="manualDistInput" type="number" min="1" step="0.1" class="input" placeholder="Exact one-way km" aria-label="Manual one-way distance in kilometers" />
               <span class="hint" style="white-space:nowrap; font-weight:700;">km (1×)</span>
             </div>
           </div>
@@ -714,236 +1443,271 @@
           <!-- Fee Inputs -->
           <div class="fee-grid">
             <div>
-              <label class="label" for="driverFeeInput">Driver Fee (₱)</label>
-              <input id="driverFeeInput" type="number" min="0" step="10" class="input" />
+              <label class="field-label" for="driverFeeInput">Driver Fee</label>
+              <div class="input-prefix-wrap">
+                <span class="input-prefix">₱</span>
+                <input id="driverFeeInput" type="number" min="0" step="10" class="input" />
+              </div>
             </div>
             <div>
-              <label class="label" for="tollFeeInput">Actual Toll / RFID (₱)</label>
-              <input id="tollFeeInput" type="number" min="0" step="10" class="input" />
+              <label class="field-label" for="tollFeeInput">Toll / RFID</label>
+              <div class="input-prefix-wrap">
+                <span class="input-prefix">₱</span>
+                <input id="tollFeeInput" type="number" min="0" step="10" class="input" />
+              </div>
             </div>
             <div>
-              <label class="label" for="parkingFeeInput">Parking / Entry Fee (₱)</label>
-              <input id="parkingFeeInput" type="number" min="0" step="10" class="input" />
+              <label class="field-label" for="parkingFeeInput">Parking / Entry</label>
+              <div class="input-prefix-wrap">
+                <span class="input-prefix">₱</span>
+                <input id="parkingFeeInput" type="number" min="0" step="10" class="input" />
+              </div>
             </div>
             <div>
-              <label class="label" for="helperFeeInput">Helper Fee (₱)</label>
-              <input id="helperFeeInput" type="number" min="0" step="10" class="input" />
+              <label class="field-label" for="helperFeeInput">Helper Fee</label>
+              <div class="input-prefix-wrap">
+                <span class="input-prefix">₱</span>
+                <input id="helperFeeInput" type="number" min="0" step="10" class="input" />
+              </div>
             </div>
             <div>
-              <label class="label" for="permitFeeInput">Special Permits (₱)</label>
-              <input id="permitFeeInput" type="number" min="0" step="10" class="input" />
+              <label class="field-label" for="permitFeeInput">Special Permits</label>
+              <div class="input-prefix-wrap">
+                <span class="input-prefix">₱</span>
+                <input id="permitFeeInput" type="number" min="0" step="10" class="input" />
+              </div>
             </div>
-            <div id="ferryFeeWrap" class="hidden">
-              <label class="label" for="ferryFeeInput" style="color:var(--sky);">Ferry Fee (₱)</label>
-              <input id="ferryFeeInput" type="number" min="0" step="50" class="input" style="border-color:var(--sky-bd); background:var(--sky-bg);" />
+            <div id="ferryFeeWrap" class="ferry-box hidden">
+              <label class="field-label" for="ferryFeeInput">Ferry Fee</label>
+              <div class="input-prefix-wrap">
+                <span class="input-prefix" style="color:var(--sky);">₱</span>
+                <input id="ferryFeeInput" type="number" min="0" step="50" class="input" />
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- RIGHT COLUMN -->
-      <div class="stack">
+      <!-- RIGHT: STICKY QUOTE RECEIPT & MAP -->
+      <div class="stack sticky-col" id="resultAnchor">
 
-        <!-- Unclickable Offline Luzon Vector Map -->
-        <div class="card map-card">
-          <div class="map-head">
-            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              <span id="routeSourceBadge" class="pill ok">Valid Luzon Route</span>
-              <span id="distanceModeNote" class="hint">Offline estimate (Haversine × 1.28)</span>
+        <!-- Live Quote Receipt Card -->
+        <div class="quote-card">
+          <div class="quote-top">
+            <div class="quote-badges">
+              <span id="routeSourceBadge" class="pill pill-ok">Valid Luzon Route</span>
+              <span class="eyebrow" id="tripTypeLabel">One Ride (1×)</span>
             </div>
-            <span class="pill lock" title="Naka-lock ang mapa para hindi aksidenteng mapindot">
-              🔒 Map Locked (View Only)
-            </span>
-          </div>
-          <div class="map-wrap" aria-label="Offline Luzon route map preview (unclickable)">
-            <svg id="luzonMapSvg" class="map-svg" viewBox="0 0 420 460" role="img"></svg>
-          </div>
-        </div>
-
-        <!-- Hero Total & Leg Breakdown -->
-        <div class="hero">
-          <div class="hero-top">
-            <div>
-              <div class="hero-kicker" id="tripTypeLabel">Total Fare · One Ride (1×)</div>
-              <div class="hero-total" id="grandTotal">₱0.00</div>
-              <div class="hero-route" id="routeLabelSummary">—</div>
-            </div>
-            <div class="btn-row">
-              <button id="copyQuoteBtn" type="button" class="btn-dark">Kopyahin Quote</button>
-              <button id="saveHistoryBtn" type="button" class="btn-primary">I-save sa History</button>
+            <div class="quote-amount" id="grandTotal">₱0.00</div>
+            <div class="quote-route" id="routeLabelSummary">—</div>
+            <div class="quote-actions">
+              <button id="copyQuoteBtn" type="button" class="btn btn-soft">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                Copy Quote
+              </button>
+              <button id="saveHistoryBtn" type="button" class="btn btn-brand">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+                I-save
+              </button>
             </div>
           </div>
 
-          <!-- Quick Metrics -->
-          <div class="metrics">
-            <div class="metric">
-              <div class="metric-label">Billable Dist.</div>
-              <div class="metric-val" id="metricDist">0 km</div>
+          <div class="kpi-strip">
+            <div class="kpi">
+              <span class="kpi-lbl">Billable km</span>
+              <span class="kpi-val" id="metricDist">0 km</span>
             </div>
-            <div class="metric">
-              <div class="metric-label">Diesel Needed</div>
-              <div class="metric-val" id="metricLiters">0.0 L</div>
+            <div class="kpi">
+              <span class="kpi-lbl">Diesel</span>
+              <span class="kpi-val warm" id="metricLiters">0.00 L</span>
             </div>
-            <div class="metric">
-              <div class="metric-label">Rate / km</div>
-              <div class="metric-val amber" id="metricRatePerKm">₱4.00</div>
+            <div class="kpi">
+              <span class="kpi-lbl">Cost / km</span>
+              <span class="kpi-val accent" id="metricCostPerKm">₱0.00</span>
             </div>
-            <div class="metric">
-              <div class="metric-label">Cost / km</div>
-              <div class="metric-val emerald" id="metricCostPerKm">₱0.00</div>
-            </div>
+          </div>
+
+          <!-- Horizontal Segmented Bar -->
+          <div class="cost-bar-section">
+            <div id="costBarTrack" class="cost-bar-track" aria-hidden="true"></div>
+            <div id="costBarLegend" class="cost-legend"></div>
+          </div>
+
+          <!-- Itemized Breakdown -->
+          <div class="bd-wrap">
+            <table class="bd" aria-label="Breakdown ng gastos">
+              <tbody id="breakdownRows"></tbody>
+            </table>
           </div>
 
           <!-- Per-leg Route Summary -->
-          <div>
-            <div style="font-size:10px; font-weight:700; color:#94A3B8; text-transform:uppercase; letter-spacing:0.05em;">
-              Mga Stop at Distansya per Leg (One-Way)
+          <div class="legs-wrap">
+            <div class="row-between">
+              <span class="eyebrow">Mga Leg ng Ruta (One-Way)</span>
+              <span class="hint" id="metricRatePerKm">₱15.00 / km</span>
             </div>
             <div id="legsList" class="legs-list"></div>
           </div>
         </div>
 
-        <!-- Itemized Breakdown & Offline SVG Doughnut -->
-        <div class="card">
-          <h3 class="card-title" style="margin-bottom:12px;">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#334155" stroke-width="2.2"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
-            Detalyadong Breakdown
-          </h3>
-          <div class="breakdown-grid">
-            <div>
-              <table class="bd">
-                <tbody id="breakdownRows"></tbody>
-              </table>
-            </div>
-            <div class="donut-wrap">
-              <svg id="donutSvg" width="188" height="188" viewBox="0 0 188 188" role="img" aria-label="Fare breakdown chart"></svg>
-              <div id="donutLegend" class="donut-legend"></div>
-            </div>
+        <!-- Offline Route Map -->
+        <div class="map-panel">
+          <div class="map-bar">
+            <span class="eyebrow" style="color:var(--ink-2);">Offline na Mapa ng Ruta</span>
+            <span class="pill pill-neutral">View Only · Haversine × 1.28</span>
+          </div>
+          <div class="map-canvas" aria-label="Offline Luzon route map preview">
+            <svg id="luzonMapSvg" class="map-svg" viewBox="0 0 420 460" role="img" aria-label="Luzon boundary map"></svg>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== VIEW: HISTORY ==================== -->
+    <!-- ==================== HISTORY VIEW ==================== -->
     <section id="viewHistory" class="hidden narrow stack">
       <div class="row-between">
         <div>
-          <h2 style="font-size:19px; font-weight:800;">Trip History</h2>
-          <p class="hint">Naka-save offline sa device browser mo (local storage).</p>
+          <h2 style="font-size:20px; font-weight:800; letter-spacing:-0.02em;">Trip History</h2>
+          <p class="hint">Hanggang 30 naka-save na biyahe offline sa device na ito.</p>
         </div>
-        <button id="clearHistoryBtn" type="button" class="chip danger hidden">Clear All</button>
+        <button id="clearHistoryBtn" type="button" class="btn btn-danger-soft btn-sm hidden">Clear All</button>
       </div>
       <div id="historyContainer" class="stack" style="gap:10px;"></div>
     </section>
 
-    <!-- ==================== VIEW: SETTINGS ==================== -->
+    <!-- ==================== SETTINGS VIEW ==================== -->
     <section id="viewSettings" class="hidden narrow stack">
-      <div class="card stack" style="gap:16px;">
+      <div class="panel stack" style="gap:18px;">
         <div>
-          <h2 style="font-size:19px; font-weight:800;">Vehicle &amp; Diesel Settings</h2>
-          <p class="hint" style="margin-top:2px;">Default diesel price ay ₱56.74/L (Manila reference, Dec 18, 2026). Palitan anytime kung nagbago ang presyo.</p>
+          <h2 style="font-size:20px; font-weight:800; letter-spacing:-0.02em;">Settings ng Sasakyan at Diesel</h2>
+          <p class="hint" style="margin-top:2px;">Default: diesel ₱79/L, 9 km/L, distance fee ₱15/km, buffer 10%, driver fee ₱2,800.</p>
         </div>
 
         <div>
-          <p class="label">Mabilisang Preset ng Sasakyan (km/L)</p>
+          <div class="field-label">Preset ng Sasakyan (km/L)</div>
           <div class="preset-grid">
-            <button type="button" data-veh-kml="12" class="preset-btn"><strong>Sedan / UV</strong><span>12 km/L</span></button>
-            <button type="button" data-veh-kml="10" class="preset-btn"><strong>Van / Hiace</strong><span>10 km/L</span></button>
-            <button type="button" data-veh-kml="9" class="preset-btn"><strong>L300 / FB</strong><span>9 km/L</span></button>
-            <button type="button" data-veh-kml="5" class="preset-btn"><strong>Wing Van</strong><span>5 km/L</span></button>
+            <button type="button" data-veh-kml="12" class="preset-card"><strong>Sedan</strong><span>12 km/L</span></button>
+            <button type="button" data-veh-kml="10" class="preset-card"><strong>Van</strong><span>10 km/L</span></button>
+            <button type="button" data-veh-kml="9" class="preset-card"><strong>L300</strong><span>9 km/L</span></button>
+            <button type="button" data-veh-kml="5" class="preset-card"><strong>Wing Van</strong><span>5 km/L</span></button>
           </div>
         </div>
 
         <div class="settings-grid">
           <div>
-            <label class="label" for="setDieselPrice">Presyo ng Diesel (₱ / Liter)</label>
+            <label class="field-label" for="setDieselPrice">Presyo ng Diesel (₱ / Liter)</label>
             <input id="setDieselPrice" type="number" min="1" step="0.01" class="input" />
           </div>
           <div>
-            <label class="label" for="setKmPerLiter">Konsumo ng Sasakyan (km / Liter)</label>
+            <label class="field-label" for="setKmPerLiter">Konsumo ng Sasakyan (km / Liter)</label>
             <input id="setKmPerLiter" type="number" min="0.5" step="0.1" class="input" />
           </div>
           <div>
-            <label class="label" for="setDistanceRate">Distance Fee (₱ / km)</label>
+            <label class="field-label" for="setDistanceRate">Distance Fee (₱ / km)</label>
             <input id="setDistanceRate" type="number" min="0" step="0.5" class="input" />
           </div>
           <div>
-            <label class="label" for="setBufferPct">Diesel Buffer (%)</label>
+            <label class="field-label" for="setBufferPct">Diesel Buffer (0 – 50%)</label>
             <input id="setBufferPct" type="number" min="0" max="50" step="1" class="input" />
           </div>
           <div>
-            <label class="label" for="setDefaultDriver">Default Driver Fee (₱)</label>
+            <label class="field-label" for="setDefaultDriver">Default Driver Fee (₱)</label>
             <input id="setDefaultDriver" type="number" min="0" step="50" class="input" />
           </div>
         </div>
 
-        <div style="border-top:1px solid var(--border); padding-top:14px; display:flex; align-items:flex-start; justify-content:space-between; gap:14px;">
+        <div style="border-top:1px solid var(--line); padding-top:16px; display:flex; align-items:center; justify-content:space-between; gap:14px;">
           <div>
-            <strong style="font-size:13px;">Optional Module: MIMAROPA &amp; Ferry</strong>
-            <p class="hint" style="margin-top:2px;">Kapag naka-on, papayagan ang Puerto Princesa (Palawan) at lalabas ang manual Ferry Fee input.</p>
+            <strong style="font-size:14px; color:var(--ink);">Optional: MIMAROPA &amp; Ferry</strong>
+            <p class="hint" style="margin-top:2px;">Kapag naka-on, papayagan ang Puerto Princesa (Palawan) at lalabas ang Ferry Fee input.</p>
           </div>
-          <label class="switch">
+          <label class="switch" aria-label="Toggle MIMAROPA at Ferry">
             <input id="setMimaropaToggle" type="checkbox" />
-            <span class="slider"></span>
+            <span class="switch-track"></span>
           </label>
         </div>
 
         <div class="row-between" style="padding-top:4px;">
-          <button id="resetSettingsBtn" type="button" class="btn-subtle">I-reset sa Default</button>
-          <button id="saveSettingsBtn" type="button" class="btn-primary" style="padding:10px 18px;">I-save ang Settings</button>
+          <button id="resetSettingsBtn" type="button" class="btn btn-soft">I-reset sa Default</button>
+          <button id="saveSettingsBtn" type="button" class="btn btn-brand">I-save ang Settings</button>
         </div>
       </div>
 
-      <div class="card">
-        <h3 class="card-title" style="margin-bottom:10px;">Sakop ng Offline Database</h3>
-        <div class="settings-grid" style="font-size:12px;">
-          <div style="background:var(--emerald-bg); border:1px solid var(--emerald-bd); border-radius:12px; padding:12px;">
-            <strong style="color:#065F46; display:block; margin-bottom:4px;">Kasama (Automatic)</strong>
-            <p style="color:#047857;">NCR / Metro Manila, CAR, Ilocos Region, Cagayan Valley, Central Luzon, CALABARZON, at Bicol Region — naka-sort nang A–Z.</p>
+      <div class="panel">
+        <h3 class="panel-title" style="margin-bottom:12px;">Sakop ng Offline Database</h3>
+        <div class="settings-grid">
+          <div style="background:var(--brand-soft); border:1px solid var(--brand-line); border-radius:14px; padding:12px 14px; font-size:13px;">
+            <strong style="color:var(--brand-ink); display:block; margin-bottom:3px;">Kasama (A–Z)</strong>
+            <p style="color:#115E59;">NCR / Metro Manila, CAR, Ilocos Region, Cagayan Valley, Central Luzon, CALABARZON, at Bicol Region.</p>
           </div>
-          <div style="background:var(--red-bg); border:1px solid var(--red-bd); border-radius:12px; padding:12px;">
-            <strong style="color:#991B1B; display:block; margin-bottom:4px;">Hindi Kasama</strong>
-            <p style="color:#B91C1C;">Visayas, Mindanao, at ibang bansa. Ang MIMAROPA ay optional toggle para sa ferry-based trips.</p>
+          <div style="background:var(--danger-soft); border:1px solid var(--danger-line); border-radius:14px; padding:12px 14px; font-size:13px;">
+            <strong style="color:#991B1B; display:block; margin-bottom:3px;">Hindi Kasama</strong>
+            <p style="color:var(--danger);">Visayas, Mindanao, at ibang bansa. Ang MIMAROPA ay optional toggle para sa ferry-based trips.</p>
           </div>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- Download / Install App Modal -->
+  <!-- MOBILE STICKY TOTAL BAR -->
+  <div id="mobileSummaryBar" class="mobile-summary-bar" role="region" aria-label="Mabilisang total">
+    <div style="min-width:0;">
+      <div style="font-size:10px; text-transform:uppercase; letter-spacing:0.06em; color:#A1A1AA; font-weight:700;" id="mobileSummarySub">One Ride · 0 km</div>
+      <div style="font-size:18px; font-weight:800; line-height:1.15;" class="tabular" id="mobileSummaryTotal">₱0.00</div>
+    </div>
+    <button id="jumpToResultBtn" type="button" class="btn btn-brand btn-sm" style="white-space:nowrap;">Breakdown ↓</button>
+  </div>
+
+  <!-- MOBILE BOTTOM NAVIGATION -->
+  <nav class="bottom-nav" aria-label="Mobile navigation">
+    <button id="bnavCalc" type="button" class="bnav-btn active">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 6h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg>
+      <span>Calculator</span>
+    </button>
+    <button id="bnavHistory" type="button" class="bnav-btn">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+      <span>History (<span id="mobileHistoryBadge">0</span>)</span>
+    </button>
+    <button id="bnavSettings" type="button" class="bnav-btn">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+      <span>Settings</span>
+    </button>
+  </nav>
+
+  <!-- INSTALL / DOWNLOAD MODAL -->
   <div id="installModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="installTitle">
     <div class="modal">
       <div class="row-between">
-        <h3 id="installTitle">I-download o Gawing App</h3>
-        <button id="closeInstallBtn" type="button" class="icon-btn" aria-label="Close">✕</button>
+        <h3 id="installTitle" style="font-size:18px; font-weight:800;">I-download o Gawing App</h3>
+        <button id="closeInstallBtn" type="button" class="icon-ctrl" aria-label="Isara">✕</button>
       </div>
-      <p style="font-size:13px; color:#475569;">
-        Ang file na ito ay <strong>100% offline-ready</strong> — walang kailangang internet kapag na-save na sa phone o computer mo.
+      <p style="font-size:13px; color:var(--muted);">
+        Ang file na ito ay <strong style="color:var(--ink);">100% offline-ready</strong> — walang external library o internet na kailangan kapag na-save na sa phone o computer.
       </p>
-      <button id="downloadHtmlBtn" type="button" class="btn-primary" style="width:100%; padding:11px; font-size:13px;">
+      <button id="downloadHtmlBtn" type="button" class="btn btn-brand" style="width:100%;">
         ↓ I-download bilang index.html
       </button>
-      <div class="step-box">
-        <strong>Android (Chrome):</strong>
-        Buksan ang <code>index.html</code> sa Chrome → tap ang menu (⋮) → piliin ang <strong>Add to Home screen</strong> o <strong>Install app</strong>.
+      <div class="step-card">
+        <strong>Android (Chrome)</strong>
+        Buksan ang <code>index.html</code> sa Chrome → tap ang menu (⋮) → piliin ang <b>Add to Home screen</b> o <b>Install app</b>.
       </div>
-      <div class="step-box">
-        <strong>iPhone / iPad (Safari):</strong>
-        Buksan sa Safari → tap ang <strong>Share</strong> icon → piliin ang <strong>Add to Home Screen</strong>.
+      <div class="step-card">
+        <strong>iPhone / iPad (Safari)</strong>
+        Buksan sa Safari → tap ang <b>Share</b> icon → piliin ang <b>Add to Home Screen</b>.
       </div>
-      <div class="step-box">
-        <strong>Desktop (Chrome / Edge):</strong>
-        Kapag naka-host ito sa GitHub Pages o HTTPS link, lalabas ang <strong>Install</strong> icon sa address bar para maging standalone app.
+      <div class="step-card">
+        <strong>Desktop (Chrome / Edge)</strong>
+        Kapag naka-host sa HTTPS link, lalabas ang <b>Install</b> icon sa address bar para maging standalone app.
       </div>
     </div>
   </div>
 
-  <!-- Toast -->
-  <div id="toast" class="toast hidden"></div>
+  <!-- TOAST -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script>
     // =========================================================================
-    // 1. LUZON BOUNDARY POLYGON & EXPANDED ALPHABETICAL DATABASE (A-Z)
+    // 1. LUZON BOUNDARY POLYGON & CITY DATABASE (EXACT FROM ORIGINAL)
     // =========================================================================
     const LUZON_POLYGON = [
       [18.68, 120.42], [18.68, 122.45], [17.05, 122.60], [15.80, 121.85],
@@ -953,7 +1717,6 @@
       [14.82, 119.95], [15.95, 119.70], [16.65, 120.18], [17.65, 120.22]
     ];
 
-    // Verified Luzon + MIMAROPA + Blocked Visayas/Mindanao coordinates
     const RAW_CITIES = [
       // Metro Manila / NCR
       { id: 'caloocan', name: 'Caloocan City', province: 'Metro Manila', region: 'NCR', group: 'luzon', lat: 14.6500, lng: 120.9667 },
@@ -1032,62 +1795,63 @@
       { id: 'zamboanga', name: 'Zamboanga City', province: 'Zamboanga del Sur', region: 'Mindanao', group: 'blocked', lat: 6.9042, lng: 122.0761 }
     ];
 
-    // Strict Alphabetical Sort A–Z
     const CITIES = [...RAW_CITIES].sort((a, b) => a.name.localeCompare(b.name, 'en'));
     const QUICK_ORDER = ['Manila', 'Baguio', 'Clark', 'Subic', 'Tagaytay', 'Batangas', 'Bicol'];
 
     const DEFAULT_SETTINGS = {
-      dieselPrice: 56.74,
-      kmPerLiter: 10,
-      distanceRate: 4,
+      dieselPrice: 79,
+      kmPerLiter: 9,
+      distanceRate: 15,
       bufferPct: 10,
-      defaultDriverFee: 500,
+      defaultDriverFee: 2800,
       includeMimaropa: false
     };
 
     const STORAGE_KEYS = {
-      settings: 'luzon_fare_settings_v2',
+      settings: 'luzon_fare_settings_v4',
       history: 'luzon_fare_history_v2'
     };
 
     // =========================================================================
-    // 2. STATE (MULTI-STOP)
+    // 2. STATE
     // =========================================================================
     function cloneCity(id) {
       const c = CITIES.find(x => x.id === id);
       return c ? { ...c } : null;
     }
 
-    const state = {
-      settings: loadJSON(STORAGE_KEYS.settings, { ...DEFAULT_SETTINGS }),
-      history: loadJSON(STORAGE_KEYS.history, []),
-      stops: [
-        cloneCity('sjdm'),
-        cloneCity('makati')
-      ],
-      tripType: 'oneway',
-      manualOverride: false,
-      manualDistanceKm: '',
-      fees: { driver: 500, toll: 0, parking: 0, helper: 0, permit: 0, ferry: 0 }
-    };
-    state.fees.driver = Number(state.settings.defaultDriverFee) || 500;
-
-    // =========================================================================
-    // 3. UTILITIES & VALIDATION
-    // =========================================================================
     function loadJSON(key, fallback) {
       try {
         const raw = localStorage.getItem(key);
         return raw ? JSON.parse(raw) : fallback;
       } catch (e) { return fallback; }
     }
+
     function saveJSON(key, value) {
       try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
     }
+
+    const loadedSettings = loadJSON(STORAGE_KEYS.settings, null);
+    const state = {
+      settings: loadedSettings ? { ...DEFAULT_SETTINGS, ...loadedSettings } : { ...DEFAULT_SETTINGS },
+      history: loadJSON(STORAGE_KEYS.history, []),
+      stops: [cloneCity('sjdm'), cloneCity('makati')],
+      tripType: 'oneway',
+      manualOverride: false,
+      manualDistanceKm: '',
+      fees: { driver: 2800, toll: 0, parking: 0, helper: 0, permit: 0, ferry: 0 }
+    };
+    state.fees.driver = Number(state.settings.defaultDriverFee) || 0;
+    if (!Array.isArray(state.history)) state.history = [];
+
+    // =========================================================================
+    // 3. UTILITIES & VALIDATION (EXACT FROM ORIGINAL)
+    // =========================================================================
     function formatPHP(n) {
       const v = Number.isFinite(n) ? n : 0;
       return '₱' + v.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
+
     function normalizeSearch(str) {
       return String(str || '')
         .toLowerCase()
@@ -1095,10 +1859,20 @@
         .replace(/[\u0300-\u036f]/g, '')
         .trim();
     }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
     function formatStopLabel(stop) {
       if (!stop) return '—';
       return `${stop.name}${stop.province && stop.province !== stop.name ? ', ' + stop.province : ''}`;
     }
+
     function isPointInPolygon(lat, lng, poly) {
       let inside = false;
       for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -1109,9 +1883,11 @@
       }
       return inside;
     }
+
     function isMimaropaCoord(lat, lng) {
       return lat >= 8.3 && lat <= 13.9 && lng >= 117.0 && lng <= 122.4 && !isPointInPolygon(lat, lng, LUZON_POLYGON);
     }
+
     function validateStop(stop) {
       if (!stop || !Number.isFinite(stop.lat) || !Number.isFinite(stop.lng)) {
         return { valid: false, reason: 'Walang valid na coordinate.' };
@@ -1130,25 +1906,28 @@
         reason: `(${stop.lat.toFixed(3)}, ${stop.lng.toFixed(3)}) ay nasa labas ng ${state.settings.includeMimaropa ? 'Luzon/MIMAROPA' : 'Mainland Luzon + Bicol'}.`
       };
     }
+
     function haversineKm(a, b) {
       const R = 6371, rad = d => (d * Math.PI) / 180;
       const dLat = rad(b.lat - a.lat), dLon = rad(b.lng - a.lng);
       const x = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2;
       return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
     }
+
     function estimateRoadKm(a, b) {
       return Math.max(1, Math.round(haversineKm(a, b) * 1.28 * 10) / 10);
     }
+
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => el.classList.add('hidden'), 2500);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 2400);
     }
 
     // =========================================================================
-    // 4. AUTOMATIC TOLL ROAD SUGGESTION ENGINE
+    // 4. AUTOMATIC TOLL ROAD DETECTION (EXACT FROM ORIGINAL)
     // =========================================================================
     function detectTollsForLeg(a, b) {
       if (!a || !b) return [];
@@ -1161,50 +1940,48 @@
 
       const isSouthOfNCR = lat => lat < 14.48;
       const isNorthOfNCR = lat => lat > 14.70;
-      const isCentralNorth = lat => lat >= 14.70 && lat <= 15.65;
-      const isFarNorth = lat => lat > 15.65;
       const isNCR = loc => loc.region === 'NCR' || (loc.lat >= 14.38 && loc.lat <= 14.72 && loc.lng >= 120.92 && loc.lng <= 121.15);
       const isCavite = loc => loc.province === 'Cavite';
       const isLaguna = loc => loc.province === 'Laguna';
       const isBatangas = loc => loc.province === 'Batangas';
       const isZambales = loc => loc.province === 'Zambales';
 
-      // NLEX: Bulacan / Pampanga / North <-> NCR or beyond
+      // NLEX
       if ((isNorthOfNCR(maxLat) && minLat < 14.88 && minLng < 121.15 && maxLng > 120.45 && dist > 12)) {
         if (!(a.province === 'Bulacan' && b.province === 'Bulacan' && dist < 18)) {
           tolls.add('NLEX');
         }
       }
-      // SCTEX: Subic/Zambales or Tarlac/Clark corridor
+      // SCTEX
       if ((isZambales(a) || isZambales(b)) && (maxLng > 120.48 || maxLat > 15.10 || minLat < 14.70)) {
         tolls.add('SCTEX');
       }
       if ((a.lat >= 15.10 || b.lat >= 15.10) && maxLat >= 15.35 && minLat <= 15.25 && minLng < 120.75) {
         tolls.add('SCTEX');
       }
-      // TPLEX: Tarlac north toward Pangasinan / Baguio / Ilocos
+      // TPLEX
       if (maxLat >= 15.95 && minLat <= 15.60 && minLng < 120.80) {
         tolls.add('TPLEX');
       }
-      // Skyway: Crossing NCR north <-> south or long north-south through Manila
+      // Skyway
       if ((isNorthOfNCR(maxLat) && isSouthOfNCR(minLat)) || (isNCR(a) && isNCR(b) && Math.abs(a.lat - b.lat) > 0.14)) {
         tolls.add('Skyway');
       }
-      // SLEX: Metro Manila / North <-> Laguna / Batangas / Quezon / Bicol
+      // SLEX
       if (minLat <= 14.35 && maxLat >= 14.42 && maxLng > 120.98) {
         if (isLaguna(a) || isLaguna(b) || isBatangas(a) || isBatangas(b) || a.province === 'Quezon' || b.province === 'Quezon' || a.region === 'Bicol Region' || b.region === 'Bicol Region') {
           tolls.add('SLEX');
         }
       }
-      // STAR Tollway: Batangas <-> Laguna / NCR / North
+      // STAR Tollway
       if ((isBatangas(a) || isBatangas(b)) && maxLat > 14.05) {
         tolls.add('STAR Tollway');
       }
-      // CALAX: Cavite <-> Laguna
+      // CALAX
       if ((isCavite(a) && isLaguna(b)) || (isLaguna(a) && isCavite(b)) || ((a.id === 'tagaytay' || b.id === 'tagaytay') && maxLng >= 121.08)) {
         tolls.add('CALAX');
       }
-      // CAVITEX: Cavite <-> NCR
+      // CAVITEX
       if ((isCavite(a) || isCavite(b)) && maxLat >= 14.46 && minLng < 121.02) {
         tolls.add('CAVITEX');
       }
@@ -1213,11 +1990,11 @@
     }
 
     // =========================================================================
-    // 5. OFFLINE VECTOR LUZON MAP (UNCLICKABLE)
+    // 5. OFFLINE VECTOR LUZON MAP (WARM CARTOGRAPHIC STYLE, VIEW-ONLY)
     // =========================================================================
     function renderOfflineMap(validStops, allStops) {
       const svg = document.getElementById('luzonMapSvg');
-      const W = 420, H = 460, PAD = 26;
+      const W = 420, H = 460, PAD = 28;
       const minLat = 12.15, maxLat = 18.85;
       const minLng = 119.45, maxLng = 124.75;
 
@@ -1229,27 +2006,27 @@
 
       const polyPts = LUZON_POLYGON.map(([la, ln]) => project(la, ln).join(',')).join(' ');
 
-      // Subtle lat/lng grid lines
       let grid = '';
       for (let la = 13; la <= 18; la++) {
         const [, y] = project(la, minLng);
-        grid += `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#BAE6FD" stroke-width="0.8" />`;
-        grid += `<text x="6" y="${y - 3}" font-size="9" fill="#0369A1" opacity="0.7">${la}°N</text>`;
+        grid += `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#C6E4EE" stroke-width="0.9" stroke-dasharray="3 4" />`;
+        grid += `<text x="8" y="${y - 4}" font-size="9" font-weight="600" fill="#0E7490" opacity="0.65">${la}°N</text>`;
       }
       for (let ln = 120; ln <= 124; ln++) {
         const [x] = project(minLat, ln);
-        grid += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="#BAE6FD" stroke-width="0.8" />`;
+        grid += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="#C6E4EE" stroke-width="0.9" stroke-dasharray="3 4" />`;
       }
 
-      // Route polyline connecting stops
       let routeSvg = '';
       if (validStops && allStops.length >= 2) {
         const pts = allStops.map(s => project(s.lat, s.lng));
         const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0]} ${p[1]}`).join(' ');
-        routeSvg = `<path d="${d}" fill="none" stroke="#0F172A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 4" />`;
+        routeSvg = `
+          <path d="${d}" fill="none" stroke="rgba(15,118,110,0.22)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="${d}" fill="none" stroke="#0F766E" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5" />
+        `;
       }
 
-      // Stop pins
       let pinsSvg = '';
       allStops.forEach((s, idx) => {
         if (!s || !Number.isFinite(s.lat)) return;
@@ -1259,85 +2036,72 @@
         const isFirst = idx === 0;
         const isLast = idx === allStops.length - 1;
         const v = validateStop(s);
-        const color = !v.valid ? '#991B1B' : (isFirst ? '#059669' : (isLast ? '#DC2626' : '#0284C7'));
+        const color = !v.valid ? '#B91C1C' : (isFirst ? '#0F766E' : (isLast ? '#C2410C' : '#0369A1'));
         const label = isFirst ? 'P' : (isLast ? 'D' : String(idx));
         const tag = s.name.length > 14 ? s.name.slice(0, 13) + '…' : s.name;
-        const tx = x > W - 115 ? x - 12 : x + 12;
-        const anchor = x > W - 115 ? 'end' : 'start';
+        const tagW = tag.length * 5.7 + 12;
+        const rightSide = x <= W - 120;
+        const rectX = rightSide ? x + 12 : x - 12 - tagW;
+        const textX = rightSide ? rectX + 6 : rectX + tagW - 6;
+        const anchor = rightSide ? 'start' : 'end';
+
         pinsSvg += `
           <g>
-            <circle cx="${x}" cy="${y}" r="10" fill="${color}" stroke="#FFFFFF" stroke-width="2.5" />
+            <circle cx="${x}" cy="${y}" r="11" fill="${color}" stroke="#FFFFFF" stroke-width="2.5" />
             <text x="${x}" y="${y + 3.5}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#FFFFFF">${label}</text>
-            <rect x="${anchor === 'start' ? tx - 3 : tx - (tag.length * 5.6 + 6)}" y="${y - 9}" width="${tag.length * 5.6 + 9}" height="16" rx="4" fill="#FFFFFF" opacity="0.9" stroke="#CBD5E1" stroke-width="0.7" />
-            <text x="${anchor === 'start' ? tx + 1 : tx - 2}" y="${y + 2}" text-anchor="${anchor}" font-size="9.5" font-weight="700" fill="#0F172A">${tag}</text>
+            <rect x="${rectX}" y="${y - 9.5}" width="${tagW}" height="19" rx="6" fill="#FFFFFF" stroke="#D4CFC3" stroke-width="0.9" />
+            <text x="${textX}" y="${y + 3.2}" text-anchor="${anchor}" font-size="9.5" font-weight="700" fill="#18181B">${escapeHtml(tag)}</text>
           </g>
         `;
       });
 
-      // Region text labels
       const regLabels = [
-        [17.6, 121.0, 'North Luzon'],
-        [15.4, 120.85, 'Central Luzon'],
-        [14.0, 121.3, 'CALABARZON'],
-        [13.3, 123.35, 'Bicol']
+        [17.65, 121.05, 'NORTH LUZON'],
+        [15.45, 120.88, 'CENTRAL LUZON'],
+        [14.0, 121.35, 'CALABARZON'],
+        [13.3, 123.38, 'BICOL']
       ].map(([la, ln, t]) => {
         const [x, y] = project(la, ln);
-        return `<text x="${x}" y="${y}" text-anchor="middle" font-size="10" font-weight="700" fill="#065F46" opacity="0.45">${t}</text>`;
+        return `<text x="${x}" y="${y}" text-anchor="middle" font-size="9.2" font-weight="700" letter-spacing="0.06em" fill="#57534E" opacity="0.5">${t}</text>`;
       }).join('');
 
       svg.innerHTML = `
         ${grid}
-        <polygon points="${polyPts}" fill="#ECFDF5" stroke="#059669" stroke-width="2" stroke-linejoin="round" />
+        <polygon points="${polyPts}" fill="#F4F1E8" stroke="#0F766E" stroke-width="1.8" stroke-linejoin="round" opacity="0.98" />
         ${regLabels}
         ${routeSvg}
         ${pinsSvg}
-        <text x="${W - 10}" y="${H - 8}" text-anchor="end" font-size="9" fill="#475569">Offline Luzon Boundary Vector</text>
+        <text x="${W - 10}" y="${H - 8}" text-anchor="end" font-size="9" font-weight="600" fill="#57534E">Offline Luzon Boundary</text>
       `;
     }
 
     // =========================================================================
-    // 6. OFFLINE SVG DOUGHNUT CHART
+    // 6. HORIZONTAL SEGMENTED COST BAR
     // =========================================================================
-    function renderDonut(activeItems) {
-      const svg = document.getElementById('donutSvg');
-      const legend = document.getElementById('donutLegend');
-      const r = 68, cx = 94, cy = 94, stroke = 28;
-      const circ = 2 * Math.PI * r;
+    function renderCostBar(activeItems) {
+      const track = document.getElementById('costBarTrack');
+      const legend = document.getElementById('costBarLegend');
       const total = activeItems.reduce((s, x) => s + x.value, 0);
 
       if (!total) {
-        svg.innerHTML = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#E2E8F0" stroke-width="${stroke}" />
-          <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="#94A3B8">No data</text>`;
-        legend.innerHTML = '';
+        track.innerHTML = '';
+        legend.innerHTML = '<span class="hint">Walang cost data</span>';
         return;
       }
 
-      let offset = 0;
-      let arcs = '';
-      activeItems.forEach(item => {
-        const frac = item.value / total;
-        const len = frac * circ;
-        arcs += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${item.color}" stroke-width="${stroke}"
-          stroke-dasharray="${len.toFixed(2)} ${(circ - len).toFixed(2)}"
-          stroke-dashoffset="${(-offset).toFixed(2)}"
-          transform="rotate(-90 ${cx} ${cy})" />`;
-        offset += len;
-      });
-
-      svg.innerHTML = `
-        ${arcs}
-        <text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="10" font-weight="700" fill="#64748B">TOTAL</text>
-        <text x="${cx}" y="${cy + 14}" text-anchor="middle" font-size="14" font-weight="800" fill="#0F172A">${formatPHP(total).replace('.00', '')}</text>
-      `;
+      track.innerHTML = activeItems.map(it => {
+        const pct = (it.value / total) * 100;
+        return `<div class="cost-bar-seg" style="width:${pct.toFixed(2)}%; background:${it.color};" title="${escapeHtml(it.short)}: ${formatPHP(it.value)} (${Math.round(pct)}%)"></div>`;
+      }).join('');
 
       legend.innerHTML = activeItems.map(it => {
         const pct = Math.round((it.value / total) * 100);
-        return `<span><span class="dot-swatch" style="background:${it.color}"></span>${it.short} ${pct}%</span>`;
+        return `<span><span class="swatch" style="background:${it.color}"></span>${it.short} <b class="tabular">${pct}%</b></span>`;
       }).join('');
     }
 
     // =========================================================================
-    // 7. RENDER MULTI-STOP BUILDER
+    // 7. SEARCHABLE MULTI-STOP TIMELINE BUILDER
     // =========================================================================
     let openComboIndex = null;
     let comboSearchQuery = '';
@@ -1350,21 +2114,11 @@
       );
     }
 
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
     function closeAllCombos() {
       if (openComboIndex === null) return;
       openComboIndex = null;
       comboSearchQuery = '';
       comboActiveIndex = -1;
-      document.querySelectorAll('.combo-panel').forEach(p => p.classList.add('hidden'));
-      document.querySelectorAll('.combo-trigger').forEach(t => t.setAttribute('aria-expanded', 'false'));
     }
 
     function matchesCity(city, rawQuery) {
@@ -1388,13 +2142,13 @@
       if (clearBtn) clearBtn.classList.toggle('hidden', !comboSearchQuery);
       if (metaEl) {
         metaEl.textContent = comboSearchQuery
-          ? `${filtered.length} / ${availableCities.length} matches`
-          : `${availableCities.length} Luzon locations (A–Z)`;
+          ? `${filtered.length} / ${availableCities.length} resulta`
+          : `${availableCities.length} lugar sa Luzon (A–Z)`;
       }
 
       if (!filtered.length) {
         comboActiveIndex = -1;
-        listEl.innerHTML = `<li class="combo-empty">Walang nahanap na lokasyon para sa "${escapeHtml(comboSearchQuery)}".</li>`;
+        listEl.innerHTML = `<li class="combo-empty">Walang nahanap para sa "${escapeHtml(comboSearchQuery)}".</li>`;
         return;
       }
 
@@ -1407,16 +2161,16 @@
           <li>
             <button type="button" role="option"
               aria-selected="${isSelected ? 'true' : 'false'}"
-              class="combo-option ${isActive ? 'active' : ''}"
+              class="combo-opt ${isActive ? 'active' : ''}"
               data-combo-idx="${idx}"
               data-city-id="${c.id}">
               <span>
-                <span class="combo-opt-main">${escapeHtml(c.name)}</span>
+                <span class="combo-opt-name">${escapeHtml(c.name)}</span>
                 <span class="combo-opt-sub">${escapeHtml(c.province)} · ${escapeHtml(c.region)}</span>
               </span>
               <span style="display:flex;align-items:center;gap:6px;">
-                <span class="combo-opt-tag">${escapeHtml(c.region)}</span>
-                ${isSelected ? '<span class="combo-opt-check" aria-hidden="true">✓</span>' : ''}
+                <span class="combo-opt-region">${escapeHtml(c.region)}</span>
+                ${isSelected ? '<span style="color:var(--brand);font-weight:800;" aria-hidden="true">✓</span>' : ''}
               </span>
             </button>
           </li>
@@ -1440,7 +2194,7 @@
         });
       });
 
-      const activeBtn = listEl.querySelector('.combo-option.active');
+      const activeBtn = listEl.querySelector('.combo-opt.active');
       if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
         activeBtn.scrollIntoView({ block: 'nearest' });
       }
@@ -1453,29 +2207,31 @@
       wrap.innerHTML = state.stops.map((stop, idx) => {
         const isFirst = idx === 0;
         const isLast = idx === state.stops.length - 1;
-        const dotClass = isFirst ? 'dot-pickup' : (isLast ? 'dot-dest' : 'dot-mid');
-        const dotTxt = isFirst ? 'P' : (isLast ? 'D' : String(idx));
-        const roleLabel = isFirst ? 'Pickup' : (isLast ? 'Final Destination' : `Stop ${idx}`);
         const v = validateStop(stop);
+        const nodeClass = !v.valid ? 'node-bad' : (isFirst ? 'node-pickup' : (isLast ? 'node-dest' : 'node-mid'));
+        const nodeTxt = isFirst ? 'P' : (isLast ? 'D' : String(idx));
+        const roleLabel = isFirst ? 'Pickup' : (isLast ? 'Destinasyon' : `Stop ${idx}`);
         const isOpen = openComboIndex === idx;
-        const mainText = stop ? stop.name : 'Pumili ng lokasyon';
-        const subText = stop ? `${stop.province}${stop.region ? ' · ' + stop.region : ''}` : 'Click para pumili o mag-search';
+        const mainText = stop ? stop.name : 'Pumili ng lugar';
+        const subText = stop ? `${stop.province}${stop.region ? ' · ' + stop.region : ''}` : 'Pindutin para maghanap';
 
         return `
-          <div class="stop-item ${v.valid ? '' : 'invalid'}" style="z-index:${isOpen ? 50 : 1};">
-            <div class="stop-top">
-              <div class="stop-badge">
-                <span class="stop-dot ${dotClass}">${dotTxt}</span>
-                <span>${roleLabel}</span>
-              </div>
-              <div class="stop-actions">
-                <button type="button" class="icon-btn" data-move-up="${idx}" ${idx === 0 ? 'disabled' : ''} title="Itaas" aria-label="Itaas ang ${roleLabel}">↑</button>
-                <button type="button" class="icon-btn" data-move-dn="${idx}" ${idx === state.stops.length - 1 ? 'disabled' : ''} title="Ibaba" aria-label="Ibaba ang ${roleLabel}">↓</button>
-                <button type="button" class="icon-btn del" data-del-stop="${idx}" ${state.stops.length <= 2 ? 'disabled' : ''} title="Tanggalin" aria-label="Tanggalin ang ${roleLabel}">✕</button>
-              </div>
+          <div class="stop-row" style="z-index:${isOpen ? 50 : 1};">
+            <div class="rail" aria-hidden="true">
+              <div class="node ${nodeClass}">${nodeTxt}</div>
+              ${isLast ? '' : '<div class="rail-line"></div>'}
             </div>
 
-            <div class="field-grid">
+            <div class="stop-card ${v.valid ? '' : 'invalid'}">
+              <div class="stop-header">
+                <span class="stop-role">${roleLabel}</span>
+                <div class="stop-controls">
+                  <button type="button" class="icon-ctrl" data-move-up="${idx}" ${idx === 0 ? 'disabled' : ''} title="Itaas" aria-label="Itaas ang ${roleLabel}">↑</button>
+                  <button type="button" class="icon-ctrl" data-move-dn="${idx}" ${idx === state.stops.length - 1 ? 'disabled' : ''} title="Ibaba" aria-label="Ibaba ang ${roleLabel}">↓</button>
+                  <button type="button" class="icon-ctrl del" data-del-stop="${idx}" ${state.stops.length <= 2 ? 'disabled' : ''} title="Tanggalin" aria-label="Tanggalin ang ${roleLabel}">✕</button>
+                </div>
+              </div>
+
               <div class="combo" data-combo-root="${idx}">
                 <button type="button"
                   class="combo-trigger"
@@ -1484,55 +2240,50 @@
                   aria-haspopup="listbox"
                   aria-expanded="${isOpen ? 'true' : 'false'}"
                   aria-controls="comboList_${idx}"
-                  aria-label="${roleLabel} location dropdown">
-                  <span class="combo-trigger-text">
-                    <span class="combo-trigger-main">${escapeHtml(mainText)}</span>
-                    <span class="combo-trigger-sub">${escapeHtml(subText)}</span>
+                  aria-label="Piliin ang ${roleLabel}">
+                  <span class="combo-text">
+                    <span class="combo-main">${escapeHtml(mainText)}</span>
+                    <span class="combo-sub">${escapeHtml(subText)}</span>
                   </span>
-                  <svg class="combo-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <svg class="combo-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="m6 9 6 6 6-6"></path>
                   </svg>
                 </button>
 
                 <div class="combo-panel ${isOpen ? '' : 'hidden'}" id="comboPanel_${idx}">
-                  <div class="combo-search-wrap">
-                    <svg class="combo-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <circle cx="11" cy="11" r="8"></circle>
-                      <path d="m21 21-4.3-4.3"></path>
-                    </svg>
+                  <div class="combo-search-bar">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#78716C" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
                     <input type="text"
-                      class="combo-search"
+                      class="combo-search-input"
                       id="comboSearch_${idx}"
                       data-combo-search="${idx}"
                       value="${isOpen ? escapeHtml(comboSearchQuery) : ''}"
-                      placeholder="I-type para mag-search (pang-search lang)..."
+                      placeholder="Maghanap ng lungsod o probinsya..."
                       autocomplete="off"
-                      aria-label="Mag-search ng lungsod o bayan sa Luzon" />
+                      aria-label="Maghanap ng lugar sa Luzon" />
                     <button type="button" class="combo-clear ${isOpen && comboSearchQuery ? '' : 'hidden'}" id="comboClear_${idx}" data-combo-clear="${idx}" aria-label="I-clear ang search">✕</button>
                   </div>
                   <div class="combo-meta">
-                    <span id="comboMeta_${idx}">${availableCities.length} Luzon locations (A–Z)</span>
-                    <span>Enter = Select · Esc = Close</span>
+                    <span id="comboMeta_${idx}">${availableCities.length} lugar sa Luzon (A–Z)</span>
+                    <span>Enter · Esc</span>
                   </div>
-                  <ul class="combo-list" id="comboList_${idx}" role="listbox" aria-label="${roleLabel} Luzon locations"></ul>
+                  <ul class="combo-list" id="comboList_${idx}" role="listbox" aria-label="${roleLabel} options"></ul>
                 </div>
               </div>
-            </div>
 
-            <div class="stop-meta">
-              <span class="${v.valid ? 'ok' : 'bad'}">${stop ? `${escapeHtml(stop.region)} · ${stop.lat.toFixed(3)}, ${stop.lng.toFixed(3)}` : '—'}</span>
-              <span>${v.valid ? 'Valid Luzon' : 'Outside Scope'}</span>
+              <div class="stop-foot">
+                <span class="${v.valid ? 'coord-ok' : 'coord-bad'} tabular">${stop ? `${escapeHtml(stop.region)} · ${stop.lat.toFixed(3)}, ${stop.lng.toFixed(3)}` : '—'}</span>
+                <span>${v.valid ? 'Valid Luzon' : 'Labas sa Sakop'}</span>
+              </div>
             </div>
           </div>
         `;
       }).join('');
 
-      // Populate listbox options for open dropdown
       if (openComboIndex !== null && state.stops[openComboIndex]) {
         renderComboOptions(openComboIndex, availableCities);
       }
 
-      // Wire trigger buttons
       wrap.querySelectorAll('button[data-combo-toggle]').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -1546,14 +2297,11 @@
             comboActiveIndex = 0;
             renderStopsBuilder();
             const searchInput = document.getElementById(`comboSearch_${i}`);
-            if (searchInput) {
-              setTimeout(() => searchInput.focus(), 0);
-            }
+            if (searchInput) setTimeout(() => searchInput.focus(), 0);
           }
         });
       });
 
-      // Wire search-only inputs
       wrap.querySelectorAll('input[data-combo-search]').forEach(inp => {
         inp.addEventListener('click', e => e.stopPropagation());
         inp.addEventListener('input', (e) => {
@@ -1599,7 +2347,6 @@
         });
       });
 
-      // Clear search buttons
       wrap.querySelectorAll('button[data-combo-clear]').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -1674,7 +2421,7 @@
     }
 
     // =========================================================================
-    // 8. FARE & TOLL CALCULATION
+    // 8. FARE & TOLL CALCULATION (EXACT FROM ORIGINAL)
     // =========================================================================
     function analyzeRoute() {
       const invalidStops = [];
@@ -1737,134 +2484,131 @@
       };
     }
 
-    function updateSummaryLabelsOnly() {
-      document.getElementById('routeLabelSummary').textContent =
-        state.stops.map(s => formatStopLabel(s)).join(' → ');
-    }
-
     function recalculate() {
       const r = analyzeRoute();
 
-      // Error banner
       const errBanner = document.getElementById('luzonErrorBanner');
       const sourceBadge = document.getElementById('routeSourceBadge');
       if (!r.valid) {
         errBanner.classList.remove('hidden');
         document.getElementById('luzonErrorDetail').textContent =
           r.invalidStops.map(x => `${x.idx === 0 ? 'Pickup' : (x.idx === state.stops.length - 1 ? 'Destination' : 'Stop ' + x.idx)}: ${x.reason}`).join(' · ');
-        sourceBadge.className = 'pill bad';
-        sourceBadge.textContent = 'Blocked · Outside Luzon';
+        sourceBadge.className = 'pill pill-bad';
+        sourceBadge.textContent = 'Blocked · Labas ng Luzon';
       } else {
         errBanner.classList.add('hidden');
-        sourceBadge.className = 'pill ok';
-        sourceBadge.textContent = r.hasFerry ? 'MIMAROPA + Ferry Route' : `Valid Luzon Route (${state.stops.length} stops)`;
+        sourceBadge.className = 'pill pill-ok';
+        sourceBadge.textContent = r.hasFerry ? 'MIMAROPA + Ferry Route' : `Valid Luzon · ${state.stops.length} stops`;
       }
 
-      // Suggested Toll Roads (Automatic)
       const tollWrap = document.getElementById('suggestedTollsWrap');
       document.getElementById('tollCountBadge').textContent = `${r.suggestedTolls.length} detected`;
       tollWrap.innerHTML = r.suggestedTolls.length
-        ? r.suggestedTolls.map(t => `<span class="chip toll">${t}</span>`).join('')
+        ? r.suggestedTolls.map(t => `<span class="chip toll">${escapeHtml(t)}</span>`).join('')
         : `<span class="hint">Walang major expressway na na-detect (national/local roads).</span>`;
 
-      // Map
       renderOfflineMap(r.valid, state.stops);
 
-      // Distance badge
       document.getElementById('autoDistBadge').textContent = r.valid ? `Auto: ${r.autoOneWayKm.toFixed(1)} km` : 'Auto: -- km';
-      document.getElementById('tripTypeLabel').textContent =
-        `Total Fare · ${state.tripType === 'roundtrip' ? 'Balikan (2×)' : 'One Ride (1×)'}${state.manualOverride ? ' · Manual km' : ''}`;
-      updateSummaryLabelsOnly();
+      const tripLabel = state.tripType === 'roundtrip' ? 'Balikan (2×)' : 'One Ride (1×)';
+      document.getElementById('tripTypeLabel').textContent = `${tripLabel}${state.manualOverride ? ' · Manual km' : ''}`;
+      document.getElementById('routeLabelSummary').textContent = state.stops.map(s => formatStopLabel(s)).join(' → ');
 
-      // Metrics & Legs
       if (!r.valid && !state.manualOverride) {
         document.getElementById('grandTotal').textContent = '₱0.00';
         document.getElementById('metricDist').textContent = '0 km';
-        document.getElementById('metricLiters').textContent = '0.0 L';
-        document.getElementById('metricRatePerKm').textContent = formatPHP(r.distRate);
+        document.getElementById('metricLiters').textContent = '0.00 L';
+        document.getElementById('metricRatePerKm').textContent = `${formatPHP(r.distRate)} / km`;
         document.getElementById('metricCostPerKm').textContent = '₱0.00';
-        document.getElementById('legsList').innerHTML = `<div class="leg-row"><span>Pumili ng valid na Luzon stops.</span></div>`;
-        document.getElementById('breakdownRows').innerHTML = `<tr><td colspan="2" style="text-align:center;color:#94A3B8;padding:18px 0;">Walang valid na Luzon route.</td></tr>`;
-        renderDonut([]);
+        document.getElementById('mobileSummaryTotal').textContent = '₱0.00';
+        document.getElementById('mobileSummarySub').textContent = `${tripLabel} · Invalid route`;
+        document.getElementById('legsList').innerHTML = `<div class="leg-item"><span>Pumili ng valid na Luzon stops.</span></div>`;
+        document.getElementById('breakdownRows').innerHTML = `<tr><td colspan="2" style="text-align:center;color:var(--subtle);padding:18px 0;">Walang valid na Luzon route.</td></tr>`;
+        renderCostBar([]);
         return;
       }
 
       document.getElementById('grandTotal').textContent = formatPHP(r.total);
       document.getElementById('metricDist').textContent = `${r.billableKm.toFixed(1)} km`;
       document.getElementById('metricLiters').textContent = `${r.liters.toFixed(2)} L`;
-      document.getElementById('metricRatePerKm').textContent = formatPHP(r.distRate);
+      document.getElementById('metricRatePerKm').textContent = `${formatPHP(r.distRate)} / km`;
       document.getElementById('metricCostPerKm').textContent = formatPHP(r.costPerKm);
+      document.getElementById('mobileSummaryTotal').textContent = formatPHP(r.total);
+      document.getElementById('mobileSummarySub').textContent = `${tripLabel} · ${r.billableKm.toFixed(1)} km`;
 
       document.getElementById('legsList').innerHTML = r.legs.length
         ? r.legs.map((lg, i) => `
-            <div class="leg-row">
+            <div class="leg-item">
               <div>
-                <strong>Leg ${i + 1}:</strong> ${lg.from.name} → ${lg.to.name}
-                ${lg.tolls.length ? `<div class="leg-tolls">Suggested: ${lg.tolls.join(', ')}</div>` : ''}
+                <strong>Leg ${i + 1}:</strong> ${escapeHtml(lg.from.name)} → ${escapeHtml(lg.to.name)}
+                ${lg.tolls.length ? `<div class="leg-tolls">${escapeHtml(lg.tolls.join(', '))}</div>` : ''}
               </div>
-              <strong>${lg.km.toFixed(1)} km</strong>
+              <strong class="tabular" style="white-space:nowrap;">${lg.km.toFixed(1)} km</strong>
             </div>
           `).join('')
-        : `<div class="leg-row"><span>Manual distance override:</span><strong>${r.oneWayKm.toFixed(1)} km (1×)</strong></div>`;
+        : `<div class="leg-item"><span>Manual distance override</span><strong class="tabular">${r.oneWayKm.toFixed(1)} km (1×)</strong></div>`;
 
       const items = [
-        { label: `Diesel (${r.liters.toFixed(2)} L @ ₱${r.dieselPrice.toFixed(2)})`, short: 'Diesel', value: r.baseDiesel, color: '#0F172A' },
+        { label: `Diesel (${r.liters.toFixed(2)} L @ ₱${r.dieselPrice.toFixed(2)})`, short: 'Diesel', value: r.baseDiesel, color: '#18181B' },
         { label: `Diesel Buffer (${r.bufferPct}%)`, short: 'Buffer', value: r.dieselBuffer, color: '#D97706' },
-        { label: `Distance Fee (${r.billableKm.toFixed(1)} km × ₱${r.distRate})`, short: 'Distance', value: r.distanceFee, color: '#059669' },
+        { label: `Distance Fee (${r.billableKm.toFixed(1)} km × ₱${r.distRate})`, short: 'Distance', value: r.distanceFee, color: '#0F766E' },
         { label: 'Driver Fee', short: 'Driver', value: r.driverFee, color: '#2563EB' },
-        { label: 'Actual Toll / RFID' + (r.suggestedTolls.length ? ` (${r.suggestedTolls.join(', ')})` : ''), short: 'Toll', value: r.tollFee, color: '#7C3AED' },
-        { label: 'Parking / Entry Fee', short: 'Parking', value: r.parkingFee, color: '#64748B' },
+        { label: 'Actual Toll / RFID' + (r.suggestedTolls.length ? ` (${r.suggestedTolls.join(', ')})` : ''), short: 'Toll', value: r.tollFee, color: '#4338CA' },
+        { label: 'Parking / Entry Fee', short: 'Parking', value: r.parkingFee, color: '#78716C' },
         { label: 'Helper Fee', short: 'Helper', value: r.helperFee, color: '#0D9488' },
-        { label: 'Special Permits', short: 'Permits', value: r.permitFee, color: '#475569' }
+        { label: 'Special Permits', short: 'Permits', value: r.permitFee, color: '#52525B' }
       ];
       if (state.settings.includeMimaropa) {
-        items.push({ label: 'Ferry Fee (MIMAROPA)', short: 'Ferry', value: r.ferryFee, color: '#0284C7' });
+        items.push({ label: 'Ferry Fee (MIMAROPA)', short: 'Ferry', value: r.ferryFee, color: '#0369A1' });
       }
 
       document.getElementById('breakdownRows').innerHTML = items.map(it => `
         <tr>
-          <td><span class="dot-swatch" style="background:${it.color}"></span>${it.label}</td>
+          <td><span class="swatch" style="background:${it.color}"></span>${escapeHtml(it.label)}</td>
           <td>${formatPHP(it.value)}</td>
         </tr>
       `).join('') + `
-        <tr class="total">
+        <tr class="total-row">
           <td>Total Estimate</td>
           <td>${formatPHP(r.total)}</td>
         </tr>
       `;
 
-      renderDonut(items.filter(x => x.value > 0));
+      renderCostBar(items.filter(x => x.value > 0));
     }
 
     // =========================================================================
     // 9. HISTORY, SETTINGS & UI WIRING
     // =========================================================================
+    let currentView = 'calc';
+
     function renderHistory() {
-      const badge = document.getElementById('historyBadge');
+      const count = String(state.history.length);
+      document.getElementById('historyBadge').textContent = count;
+      document.getElementById('mobileHistoryBadge').textContent = count;
       const clearBtn = document.getElementById('clearHistoryBtn');
       const container = document.getElementById('historyContainer');
-      badge.textContent = String(state.history.length);
 
       if (!state.history.length) {
         clearBtn.classList.add('hidden');
-        container.innerHTML = `<div class="card" style="text-align:center; padding:32px; border-style:dashed;">
-          <strong style="font-size:14px;">Wala pang naka-save na biyahe.</strong>
-          <p class="hint" style="margin-top:4px;">I-click ang <b>I-save sa History</b> sa Calculator view.</p>
+        container.innerHTML = `<div class="panel" style="text-align:center; padding:34px 20px; border-style:dashed;">
+          <strong style="font-size:15px;">Wala pang naka-save na biyahe.</strong>
+          <p class="hint" style="margin-top:4px;">Pindutin ang <b>I-save</b> sa Calculator para i-log ang quote.</p>
         </div>`;
         return;
       }
 
       clearBtn.classList.remove('hidden');
       container.innerHTML = state.history.map(item => `
-        <div class="hist-item">
-          <div>
-            <strong style="font-size:13px; display:block;">${item.stops.map(s => s.name).join(' → ')}</strong>
-            <span class="hint">${item.tripType === 'roundtrip' ? 'Balikan (2×)' : 'One Ride (1×)'} · ${item.billableKm.toFixed(1)} km · ${item.savedAt}</span>
+        <div class="hist-card">
+          <div style="min-width:0; flex:1;">
+            <div class="hist-title">${escapeHtml((item.stops || []).map(s => s.name).join(' → '))}</div>
+            <div class="hist-sub">${item.tripType === 'roundtrip' ? 'Balikan (2×)' : 'One Ride (1×)'} · ${Number(item.billableKm || 0).toFixed(1)} km · ${escapeHtml(item.savedAt || '')}</div>
           </div>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <strong style="font-size:15px; color:var(--emerald);">${formatPHP(item.total)}</strong>
-            <button type="button" data-load-id="${item.id}" class="btn-subtle">I-load</button>
-            <button type="button" data-del-id="${item.id}" class="chip danger">Delete</button>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span class="hist-price">${formatPHP(item.total)}</span>
+            <button type="button" data-load-id="${escapeHtml(item.id)}" class="btn btn-soft btn-sm">I-load</button>
+            <button type="button" data-del-id="${escapeHtml(item.id)}" class="btn btn-danger-soft btn-sm">Delete</button>
           </div>
         </div>
       `).join('');
@@ -1894,6 +2638,12 @@
       });
     }
 
+    function highlightPreset(kml) {
+      document.querySelectorAll('button[data-veh-kml]').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.vehKml) === Number(kml));
+      });
+    }
+
     function syncInputs() {
       document.getElementById('driverFeeInput').value = state.fees.driver;
       document.getElementById('tollFeeInput').value = state.fees.toll;
@@ -1901,6 +2651,7 @@
       document.getElementById('helperFeeInput').value = state.fees.helper;
       document.getElementById('permitFeeInput').value = state.fees.permit;
       document.getElementById('ferryFeeInput').value = state.fees.ferry;
+
       document.getElementById('overrideToggle').checked = state.manualOverride;
       document.getElementById('overrideInputWrap').classList.toggle('hidden', !state.manualOverride);
       document.getElementById('manualDistInput').value = state.manualDistanceKm;
@@ -1911,24 +2662,37 @@
       document.getElementById('setBufferPct').value = state.settings.bufferPct;
       document.getElementById('setDefaultDriver').value = state.settings.defaultDriverFee;
       document.getElementById('setMimaropaToggle').checked = Boolean(state.settings.includeMimaropa);
+      highlightPreset(state.settings.kmPerLiter);
 
       document.getElementById('ferryFeeWrap').classList.toggle('hidden', !state.settings.includeMimaropa);
       document.getElementById('scopeSubtitle').textContent = state.settings.includeMimaropa
         ? 'Luzon + Metro Manila + Bicol + MIMAROPA (Ferry)'
         : 'Mainland Luzon + Metro Manila + Bicol';
 
+      const seg = document.getElementById('tripSeg');
+      seg.dataset.active = state.tripType === 'roundtrip' ? 'roundtrip' : 'oneway';
       document.getElementById('btnOneWay').classList.toggle('active', state.tripType !== 'roundtrip');
       document.getElementById('btnRoundTrip').classList.toggle('active', state.tripType === 'roundtrip');
+
       renderStopsBuilder();
       renderQuickChips();
     }
 
     function switchView(v) {
-      ['calc', 'history', 'settings'].forEach(k => {
-        document.getElementById(k === 'calc' ? 'viewCalc' : (k === 'history' ? 'viewHistory' : 'viewSettings')).classList.toggle('hidden', k !== v);
-        document.getElementById(k === 'calc' ? 'navCalc' : (k === 'history' ? 'navHistory' : 'navSettings')).classList.toggle('active', k === v);
+      currentView = v;
+      const views = { calc: 'viewCalc', history: 'viewHistory', settings: 'viewSettings' };
+      const topTabs = { calc: 'navCalc', history: 'navHistory', settings: 'navSettings' };
+      const botTabs = { calc: 'bnavCalc', history: 'bnavHistory', settings: 'bnavSettings' };
+
+      Object.keys(views).forEach(k => {
+        document.getElementById(views[k]).classList.toggle('hidden', k !== v);
+        document.getElementById(topTabs[k]).classList.toggle('active', k === v);
+        document.getElementById(botTabs[k]).classList.toggle('active', k === v);
       });
+
+      document.getElementById('mobileSummaryBar').classList.toggle('hidden', v !== 'calc');
       if (v === 'history') renderHistory();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function wireEvents() {
@@ -1938,9 +2702,17 @@
           renderStopsBuilder();
         }
       });
-      document.getElementById('navCalc').addEventListener('click', () => switchView('calc'));
-      document.getElementById('navHistory').addEventListener('click', () => switchView('history'));
-      document.getElementById('navSettings').addEventListener('click', () => switchView('settings'));
+
+      ['calc', 'history', 'settings'].forEach(k => {
+        const cap = k.charAt(0).toUpperCase() + k.slice(1);
+        document.getElementById(`nav${cap}`).addEventListener('click', () => switchView(k));
+        document.getElementById(`bnav${cap}`).addEventListener('click', () => switchView(k));
+      });
+
+      document.getElementById('jumpToResultBtn').addEventListener('click', () => {
+        const el = document.getElementById('resultAnchor');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
 
       document.getElementById('addStopBtn').addEventListener('click', () => {
         if (state.stops.length >= 10) {
@@ -2009,14 +2781,19 @@
         }
         recalculate();
       });
+
       document.getElementById('manualDistInput').addEventListener('input', (e) => {
         state.manualDistanceKm = e.target.value;
         recalculate();
       });
 
       const feeMap = {
-        driverFeeInput: 'driver', tollFeeInput: 'toll', parkingFeeInput: 'parking',
-        helperFeeInput: 'helper', permitFeeInput: 'permit', ferryFeeInput: 'ferry'
+        driverFeeInput: 'driver',
+        tollFeeInput: 'toll',
+        parkingFeeInput: 'parking',
+        helperFeeInput: 'helper',
+        permitFeeInput: 'permit',
+        ferryFeeInput: 'ferry'
       };
       Object.entries(feeMap).forEach(([id, key]) => {
         document.getElementById(id).addEventListener('input', (e) => {
@@ -2025,7 +2802,7 @@
         });
       });
 
-      // Copy quote
+      // Copy Quote (EXACT format from original)
       document.getElementById('copyQuoteBtn').addEventListener('click', () => {
         const r = analyzeRoute();
         const text = [
@@ -2055,12 +2832,19 @@
 
       function fallbackCopy(text) {
         const ta = document.createElement('textarea');
-        ta.value = text; document.body.appendChild(ta); ta.select();
-        try { document.execCommand('copy'); showToast('Nakopya ang quote!'); } catch (e) { showToast('Hindi makopya.'); }
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Nakopya ang quote!');
+        } catch (e) {
+          showToast('Hindi makopya.');
+        }
         document.body.removeChild(ta);
       }
 
-      // Save History
+      // Save History (max 30, exact data shape)
       document.getElementById('saveHistoryBtn').addEventListener('click', () => {
         const r = analyzeRoute();
         if (!r.valid && !state.manualOverride) {
@@ -2091,13 +2875,19 @@
         showToast('Na-clear ang Trip History.');
       });
 
-      // Settings
+      // Settings presets & actions
       document.querySelectorAll('button[data-veh-kml]').forEach(btn => {
         btn.addEventListener('click', () => {
           document.getElementById('setKmPerLiter').value = btn.dataset.vehKml;
-          showToast(`Na-set ang ${btn.dataset.vehKml} km/L. I-click ang I-save.`);
+          highlightPreset(btn.dataset.vehKml);
+          showToast(`Na-set ang ${btn.dataset.vehKml} km/L. Pindutin ang I-save.`);
         });
       });
+
+      document.getElementById('setKmPerLiter').addEventListener('input', (e) => {
+        highlightPreset(e.target.value);
+      });
+
       document.getElementById('saveSettingsBtn').addEventListener('click', () => {
         state.settings = {
           dieselPrice: Math.max(1, Number(document.getElementById('setDieselPrice').value) || DEFAULT_SETTINGS.dieselPrice),
@@ -2112,6 +2902,7 @@
         recalculate();
         showToast('Na-save ang Settings!');
       });
+
       document.getElementById('resetSettingsBtn').addEventListener('click', () => {
         state.settings = { ...DEFAULT_SETTINGS };
         saveJSON(STORAGE_KEYS.settings, state.settings);
@@ -2120,7 +2911,7 @@
         showToast('Na-reset ang Settings sa default.');
       });
 
-      // Install / Download modal
+      // Install / Download Modal
       const modal = document.getElementById('installModal');
       document.getElementById('openInstallBtn').addEventListener('click', () => modal.classList.remove('hidden'));
       document.getElementById('closeInstallBtn').addEventListener('click', () => modal.classList.add('hidden'));

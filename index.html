@@ -1,778 +1,15 @@
 <!DOCTYPE html>
-<html lang="tl"><head><script data-bard-client-injected="true">
-  document.addEventListener('input', (event) => {
-    if (event.target && (event.target.isContentEditable || event.target.hasAttribute('contenteditable'))) {
-      const clonedDoc = document.cloneNode(true);
-      const injectedScripts = clonedDoc.querySelectorAll('[data-bard-client-injected="true"]');
-      injectedScripts.forEach(el => el.remove());
-      window.parent.postMessage({
-        type: 'inlineEdit',
-        html: '<!DOCTYPE html>\n' + clonedDoc.documentElement.outerHTML
-      }, '*');
-    }
-  });
-</script><script data-bard-client-injected="true">(function(){'use strict';window.addEventListener("message",a=>{a.data&&a.data.type==="SUPPLEMENTAL_DATA_UPDATE"&&window.dispatchEvent(new CustomEvent("supplementaldataupdate",{detail:a.data.data}))});}).call(this);
-</script><script data-bard-client-injected="true">(function() {
-  const SCROLL_KEYS = new Set([
-    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
-    ' ', 'Spacebar', 'PageUp', 'PageDown', 'Home', 'End',
-  ]);
-  const HORIZONTAL_KEYS = new Set(['ArrowLeft', 'ArrowRight']);
-
-  function isTextEntryTarget(target) {
-    if (!target) return false;
-    const tagName = target.tagName;
-    return tagName === 'INPUT' || tagName === 'TEXTAREA' ||
-        tagName === 'SELECT' || target.isContentEditable === true;
-  }
-
-  // An element absorbs the key only if it both overflows on the axis being
-  // scrolled and is configured to scroll on that axis. The cheap dimension
-  // test runs first because getComputedStyle forces a style recalc, and this
-  // runs on every keypress. Each axis is read from its own longhand: the
-  // 'overflow' shorthand serializes as two values when the axes differ, which
-  // is the common 'overflow-x: hidden; overflow-y: auto' pane.
-  function canScroll(node, horizontal) {
-    const overflows = horizontal ? node.scrollWidth > node.clientWidth
-                                 : node.scrollHeight > node.clientHeight;
-    if (!overflows) return false;
-    const style = window.getComputedStyle(node);
-    const overflow = horizontal ? style.overflowX : style.overflowY;
-    return overflow === 'auto' || overflow === 'scroll';
-  }
-
-  // Walks up from the event target so nested scrollers keep their behavior.
-  // <body> is included because pages that pin the root height make it the
-  // scroll container.
-  function hasScrollableAncestor(target, horizontal) {
-    let node = target;
-    while (node && node !== document.documentElement) {
-      if (canScroll(node, horizontal)) return true;
-      node = node.parentElement;
-    }
-    return false;
-  }
-
-  function rootCanScroll(horizontal) {
-    const scroller = document.scrollingElement || document.documentElement;
-    if (!scroller) return false;
-    // Tolerate a pixel of rounding so subpixel layouts do not look scrollable.
-    return horizontal ? scroller.scrollWidth > window.innerWidth + 1
-                      : scroller.scrollHeight > window.innerHeight + 1;
-  }
-
-  window.addEventListener('keydown', function(event) {
-    if (!SCROLL_KEYS.has(event.key)) return;
-    if (event.defaultPrevented) return;
-    // Alt and Meta turn arrows into browser history navigation, and Ctrl is
-    // reserved for shortcuts, so none of them are scroll intent.
-    if (event.altKey || event.metaKey || event.ctrlKey) return;
-
-    const target = event.target;
-    if (isTextEntryTarget(target)) return;
-
-    // Anything that can still absorb the scroll gets to keep it.
-    const horizontal = HORIZONTAL_KEYS.has(event.key);
-    if (rootCanScroll(horizontal)) return;
-    if (hasScrollableAncestor(target, horizontal)) return;
-
-    event.preventDefault();
-  }, {capture: true, passive: false});
-})();</script><script data-bard-client-injected="true">
-let realOriginalGetUserMedia = null;
-if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-  realOriginalGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
-}
-
-(function() {
-  if (navigator.mediaDevices && navigator.mediaDevices.__proto__) {
-    try {
-      Object.defineProperty(navigator.mediaDevices.__proto__, 'getUserMedia', {
-        get: function() {
-          return undefined; // Or throw an error
-        },
-        configurable: false
-      });
-    } catch (error) {
-      console.error("Error defining prototype getter:", error);
-    }
-  }
-})();
-
-(function() {
-  const pendingMediaResolvers = {};
-  let nextMediaPromiseId = 0;
-
-  function requestMediaPermissions(constraints) {
-    const mediaPromiseId = nextMediaPromiseId++;
-    const promise = new Promise((resolve, reject) => {
-      pendingMediaResolvers[mediaPromiseId] = (granted) => {
-        delete pendingMediaResolvers[mediaPromiseId];
-        resolve(granted);
-      };
-    });
-
-    window.parent.postMessage({
-      type: 'requestMediaPermission',
-      constraints: constraints,
-      promiseId: mediaPromiseId,
-    }, '*');
-
-    return promise;
-  }
-
-  let originalGetUserMedia = realOriginalGetUserMedia;
-
-  function interceptGetUserMedia() {
-    if (navigator.mediaDevices) {
-      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
-        value: function(constraints) {
-          return requestMediaPermissions(constraints).then((granted) => {
-            if (granted) {
-              if (originalGetUserMedia) {
-                return originalGetUserMedia(constraints);
-              } else {
-                throw new Error("Original getUserMedia not available.");
-              }
-            } else {
-              throw new DOMException('Permission denied', 'NotAllowedError');
-            }
-          });
-        },
-        writable: false,
-        configurable: false
-      });
-    }
-  }
-
-  interceptGetUserMedia();
-
-  const observer = new MutationObserver(function(mutationsList, observer) {
-    for (const mutation of mutationsList) {
-      if (mutation.type === 'reconfigured' && mutation.name === 'getUserMedia' && mutation.object === navigator.mediaDevices) {
-        interceptGetUserMedia();
-      } else if (mutation.type === 'attributes' && mutation.attributeName === 'getUserMedia' && mutation.target === navigator.mediaDevices) {
-        interceptGetUserMedia();
-      } else if (mutation.type === 'childList' && mutation.addedNodes) {
-        mutation.addedNodes.forEach(node => {
-          if (node === navigator.mediaDevices) {
-            interceptGetUserMedia();
-          }
-        });
-      }
-    }
-  });
-
-  function interceptSpeechRecognition() {
-    if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
-      return;
-    }
-
-    const OriginalSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-
-    const SpeechRecognitionWrapper = function(...args) {
-      const recognizer = new OriginalSpeechRecognition(...args);
-      const originalStart = recognizer.start.bind(recognizer);
-
-      recognizer.start = function() {
-        requestMediaPermissions({ audio: true }).then(granted => {
-          if (granted) {
-            originalStart();
-          } else {
-            const errorEvent = new SpeechRecognitionErrorEvent('error');
-            errorEvent.error = 'not-allowed'; // This is the standard error for permission denial.
-            recognizer.dispatchEvent(errorEvent);
-          }
-        });
-      };
-
-      return recognizer;
-    };
-
-    SpeechRecognitionWrapper.prototype = OriginalSpeechRecognition.prototype;
-    SpeechRecognitionWrapper.prototype.constructor = SpeechRecognitionWrapper;
-
-    if (window.SpeechRecognition) {
-      window.SpeechRecognition = SpeechRecognitionWrapper;
-    }
-    if (window.webkitSpeechRecognition) {
-      window.webkitSpeechRecognition = SpeechRecognitionWrapper;
-    }
-  }
-
-  interceptSpeechRecognition();
-
-  window.addEventListener('message', function(event) {
-    if (event.data) {
-      if (event.data.type === 'resolveMediaPermission') {
-        const { promiseId, granted } = event.data;
-        if (pendingMediaResolvers[promiseId]) {
-          pendingMediaResolvers[promiseId](granted);
-        }
-      }
-    }
-  });
-
-})();</script><script ws-interception-config="{&quot;parentOrigin&quot;:&quot;https://gemini.google.com&quot;,&quot;proxiedDomains&quot;:[]}" data-bard-client-injected="true">(function(){'use strict';var u=typeof Object.defineProperties=="function"?Object.defineProperty:function(b,d,e){if(b==Array.prototype||b==Object.prototype)return b;b[d]=e.value;return b};function v(b){b=["object"==typeof globalThis&&globalThis,b,"object"==typeof window&&window,"object"==typeof self&&self,"object"==typeof global&&global];for(var d=0;d<b.length;++d){var e=b[d];if(e&&e.Math==Math)return e}throw Error("Cannot find global object");}var w=v(this);
-function y(b,d){if(d)a:{var e=w;b=b.split(".");for(var h=0;h<b.length-1;h++){var k=b[h];if(!(k in e))break a;e=e[k]}b=b[b.length-1];h=e[b];d=d(h);d!=h&&d!=null&&u(e,b,{configurable:!0,writable:!0,value:d})}}function z(b){function d(h){return b.next(h)}function e(h){return b.throw(h)}return new Promise(function(h,k){function m(n){n.done?h(n.value):Promise.resolve(n.value).then(d,e).then(m,k)}m(b.next())})}y("globalThis",function(b){return b||w});/*
-
- Copyright The Closure Library Authors.
- SPDX-License-Identifier: Apache-2.0
-*/
-function A(b,d){function e(){}e.prototype=d.prototype;b.i=d.prototype;b.prototype=new e;b.prototype.constructor=b;b.h=function(h,k,m){for(var n=Array(arguments.length-2),p=2;p<arguments.length;p++)n[p-2]=arguments[p];return d.prototype[k].apply(h,n)}};function B(b,d,e="*"){function h(a){if(typeof a==="string")return F.encode(a).buffer;if(a instanceof ArrayBuffer)return a.slice(0);if(ArrayBuffer.isView(a))return a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength);throw Error("Invalid data type");}function k(a){a=h(a);var f={type:"send",data:new Uint8Array(a)},g;(g=r)==null||g.postMessage(f,[a])}function m(){if(!r)throw Error("Data port not captured yet.");r.onmessage=a=>{if(a.data.type==="message"){a=new MessageEvent("message",{data:G.decode(a.data.data)});
-let f;(f=c.onmessage)==null||f.call(c,a);c.dispatchEvent(a)}}}function n(){if(!t)throw Error("Control port not captured yet.");t.onmessage=a=>{switch(a.data.type){case "open":l=1;var f=new Event("open"),g;(g=c.onopen)==null||g.call(c,f);c.dispatchEvent(f);q.forEach(H=>{k(H)});q=[];break;case "close":g=a.data;l=3;g=new CloseEvent("close",{code:g.code,reason:g.reason,wasClean:g.wasClean});(f=c.onclose)==null||f.call(c,g);c.dispatchEvent(g);break;case "error":l=3;f=new Event("error");let x;(x=c.onerror)==
-null||x.call(c,f);c.dispatchEvent(f)}}}function p(a){return z(function*(){var f=new MessageChannel;t=f.port1;var g=new MessageChannel;r=g.port1;n();m();window.parent.postMessage({type:"websocket_open",portOrdering:["control","data"],url:b,protocols:a||[],connectionId:I},e,[f.port2,g.port2])}())}var c=Reflect.construct(EventTarget,[],new.target);c.CONNECTING=0;c.OPEN=1;c.CLOSING=2;c.CLOSED=3;c.url=b;c.binaryType="arraybuffer";c.protocol="";c.extensions="";var l=0,t=null,r=null,q=[],F=new TextEncoder,
-G=new TextDecoder;c.onopen=null;c.onmessage=null;c.onclose=null;c.onerror=null;Object.defineProperty(c,"readyState",{get:()=>l,enumerable:!0,configurable:!0});Object.defineProperty(c,"bufferedAmount",{get:()=>{var a=0;q.forEach(f=>{a+=typeof f==="string"?f.length:f.byteLength});return a},enumerable:!0,configurable:!0});var I=function(){var a;return((a=globalThis.crypto)==null?0:a.randomUUID)?globalThis.crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,f=>{var g=Math.random()*
-16|0;return(f==="x"?g:g&3|8).toString(16)})}();c.send=a=>{if(l===1)a instanceof Blob?a.arrayBuffer().then(f=>{k(f)}):k(a);else if(l===0)if(typeof a==="string")q.push(a);else if(a instanceof ArrayBuffer||ArrayBuffer.isView(a))q.push(h(a));else throw Error("Sending Blob is not supported before the connection is open.");else console.debug("WebSocket send called in CLOSING or CLOSED state; ignored.")};c.close=(a=1E3,f="")=>{if(l!==2&&l!==3){l=2;a={type:"close",code:a,reason:f,wasClean:a===1E3};var g;
-(g=t)==null||g.postMessage(a)}};Promise.resolve().then(()=>p(d));return c}A(B,EventTarget);var C=document.currentScript,D=C==null?void 0:C.getAttribute("ws-interception-config");if(!D)throw Error("WebSocket Interceptor: Missing ws-interception-config attribute in the script tag.");var E=JSON.parse(D);if(!E.parentOrigin||typeof E.parentOrigin!=="string")throw Error("WebSocket Interceptor: Invalid parentOrigin in ws-interception-config");
-(function(b){var d=Object.getOwnPropertyDescriptor(window,"WebSocket");if(!d||d.writable||d.configurable)d=Object.assign(function(e,h){try{let k=(new URL(e)).hostname;if(b.proxiedDomains.some(m=>k===m||k.endsWith(`.${m}`)))return new B(e,h,b.parentOrigin)}catch(k){throw window.parent.postMessage({type:"websocket_blocked",url:e,reason:"blocked_invalid_url"},b.parentOrigin),new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");}window.parent.postMessage({type:"websocket_blocked",
-url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");},{CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3}),Object.defineProperty(window,"WebSocket",{value:d,writable:!1,configurable:!1})})({proxiedDomains:E.proxiedDomains||[],parentOrigin:E.parentOrigin});}).call(this);
-</script><script data-bard-client-injected="true">((function(modelInformation) {
-  const originalFetch = window.fetch;
-  // TODO: b/421908508 - Move these out of the script and match all generative AI model calls.
-  let googleLlmBaseApiUrls = [
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':streamGenerateContent',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':generateContent',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predict',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predictLongRunning',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageEditModelName + ':generateContent',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageTransformModelName + ':generateContent',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predict',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predictLongRunning',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.ttsModelName + ':generateContent',
-  ];
-  modelInformation.deprecatedTextModelNames.forEach((modelName) => {
-    googleLlmBaseApiUrls.push(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
-    );
-  });
-  modelInformation.deprecatedImageModelNames.forEach((modelName) => {
-    googleLlmBaseApiUrls.push(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predict',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predictLongRunning',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
-    );
-  });
-  modelInformation.deprecatedGenerateImageModelNames.forEach((modelName) => {
-    googleLlmBaseApiUrls.push(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
-    );
-  });
-  modelInformation.deprecatedImageTransformModelNames.forEach((modelName) => {
-    googleLlmBaseApiUrls.push(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
-    );
-  });
-
-  const pendingFetchResolvers = {};
-  let nextPromiseId = 0;
-
-  function handleStringInput(input, optionsArgument) {
-    const actualUrl = input;
-    const fetchCallArgs = [actualUrl, optionsArgument];
-    const effectiveOptions = optionsArgument || {};
-    const bodyForApiKeyCheck = effectiveOptions.body;
-    const bodyForPostMessage = effectiveOptions.body;
-    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
-  }
-
-  function handleRequestInput(input, optionsArgument) {
-    const actualUrl = input.url;
-    const fetchCallArgs = [input, optionsArgument];
-    const effectiveOptions = { method: input.method, headers: new Headers(input.headers) };
-    let bodyForApiKeyCheck;
-    let bodyForPostMessage;
-
-    if (optionsArgument) {
-      if (optionsArgument.method) effectiveOptions.method = optionsArgument.method;
-      if (optionsArgument.headers) effectiveOptions.headers = new Headers(optionsArgument.headers);
-      if ('body' in optionsArgument) {
-        bodyForApiKeyCheck = optionsArgument.body;
-        bodyForPostMessage = optionsArgument.body;
-      } else {
-        bodyForApiKeyCheck = undefined;
-        bodyForPostMessage = input.body;
-      }
-    } else {
-      bodyForApiKeyCheck = undefined;
-      bodyForPostMessage = input.body;
-    }
-    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
-  }
-
-  window.fetch = function(input, optionsArgument) {
-    let actualUrl;
-    let fetchCallArgs;
-    let effectiveOptions = {};
-    let bodyForApiKeyCheck;
-    let bodyForPostMessage;
-
-    if (typeof input === 'string') {
-      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleStringInput(input, optionsArgument));
-    } else if (input instanceof Request) {
-      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleRequestInput(input, optionsArgument));
-    } else {
-      return originalFetch.apply(window, [input, optionsArgument]);
-    }
-
-    effectiveOptions.method = effectiveOptions.method || 'GET';
-    if (!effectiveOptions.headers) {
-      effectiveOptions.headers = new Headers();
-    }
-
-
-    if (typeof actualUrl === 'string' && googleLlmBaseApiUrls.some((url) => actualUrl.startsWith(url))) {
-      let apiKeyIsNull = true;
-
-      const regex = new RegExp("models/([^:]+)");
-      const modelNameMatch = actualUrl.match(regex);
-      const modelName = modelNameMatch ? modelNameMatch[1] : 'unspecified';
-
-
-      try {
-        const urlObject = new URL(actualUrl);  // Use URL object for robust parsing
-        const apiKeyParam = urlObject.searchParams.get('key');
-        if (apiKeyParam) {
-          apiKeyIsNull = false;
-        }
-      } catch (e) {
-        // Continue checks even if URL parsing fails
-      }
-
-      if (apiKeyIsNull && effectiveOptions.headers) {
-        const h = new Headers(effectiveOptions.headers);
-        const apiKeyHeaderValue = h.get('X-API-Key') || h.get('x-api-key');
-        if (apiKeyHeaderValue) {
-          apiKeyIsNull = false;
-          return originalFetch.apply(window, fetchCallArgs);
-        }
-      }
-
-      if (apiKeyIsNull && effectiveOptions.method && ['POST', 'PUT', 'PATCH'].includes(effectiveOptions.method.toUpperCase()) && typeof bodyForApiKeyCheck === 'string') {
-        try {
-          const bodyData = JSON.parse(bodyForApiKeyCheck);
-          if (bodyData && bodyData.apiKey) {
-            apiKeyIsNull = false;
-            return originalFetch.apply(window, fetchCallArgs);
-          }
-        } catch (e) {
-          // Ignore JSON parsing errors
-        }
-      }
-
-      if(apiKeyIsNull) {
-        const promiseId = nextPromiseId++;
-        const promise = new Promise((resolve) => {
-          pendingFetchResolvers[promiseId] = (resolvedResponse) => {
-            delete pendingFetchResolvers[promiseId];
-            resolve(resolvedResponse);
-          };
-        });
-
-        let serializedBodyForPostMessage;
-        if (typeof bodyForPostMessage === 'string' || bodyForPostMessage == null) {
-            serializedBodyForPostMessage = bodyForPostMessage;
-        } else if (bodyForPostMessage instanceof ReadableStream) {
-            serializedBodyForPostMessage = null;
-        } else {
-            try {
-                serializedBodyForPostMessage = JSON.stringify(bodyForPostMessage);
-            } catch (e) {
-                serializedBodyForPostMessage = null;
-            }
-        }
-
-        const messageOptions = {
-            method: effectiveOptions.method,
-            headers: Object.fromEntries(new Headers(effectiveOptions.headers).entries()),
-            body: serializedBodyForPostMessage
-        };
-
-        window.parent.postMessage({
-          type: 'requestFetch',
-          url: actualUrl,
-          modelName: modelName,
-          options: messageOptions,
-          promiseId: promiseId,
-        }, '*');
-
-        return promise;
-      }
-      return originalFetch.apply(window, fetchCallArgs);
-    }
-    return originalFetch.apply(window, fetchCallArgs);
-  };
-
-  window.addEventListener('message', function(event) {
-    if (event.data && event.data.type === 'resolveFetch') {
-      const { promiseId, response } = event.data;
-      if (pendingFetchResolvers[promiseId]) {
-        try {
-          const reconstructedResponse = new Response(response.body, {
-            status: response.status,
-            statusText: response.statusText,
-            headers: new Headers(response.headers),
-          });
-          pendingFetchResolvers[promiseId](reconstructedResponse);
-        } catch (error) {
-          pendingFetchResolvers[promiseId](new Response(null, { status: 500, statusText: "Interceptor Response Reconstruction Error" }));
-        }
-      }
-    }
-  });
-
-}))({"textModelName":"gemini-3.5-flash-lite","imageModelName":"imagen-4.0-generate-001","imageEditModelName":"gemini-3.1-flash-image","imageTransformModelName":"gemini-3-pro-image","videoModelName":"veo-2.0-generate-001","ttsModelName":"gemini-2.5-flash-preview-tts","deprecatedTextModelNames":["gemini-2.0-flash","gemini-2.5-flash","gemini-2.5-flash-preview-04-17","gemini-2.5-flash-preview-05-20","gemini-2.5-flash-preview-09-2025","gemini-3-flash-preview","gemini-3.8-flash"],"deprecatedImageModelNames":["imagen-3.0-generate-001","imagen-3.0-generate-002"],"deprecatedGenerateImageModelNames":["gemini-2.5-flash-image-preview","gemini-2.5-flash-image","gemini-3.1-flash-image-preview"],"deprecatedImageTransformModelNames":["gemini-3-pro-image-preview-11-2025"]})</script><script data-bard-client-injected="true">(function() {
-  const OVERLAY_SELECTOR =
-    'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="combobox"]';
-
-  function isVisibleOverlay(element) {
-    if (element.closest('[hidden], [aria-hidden="true"], [inert]')) {
-      return false;
-    }
-    if (window.getComputedStyle(element).visibility === 'hidden') {
-      return false;
-    }
-    for (let cur = element; cur; cur = cur.parentElement) {
-      if (window.getComputedStyle(cur).display === 'none') {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  function hasOpenOverlay() {
-    const candidates = document.querySelectorAll(OVERLAY_SELECTOR);
-    for (let i = 0; i < candidates.length; i++) {
-      if (isVisibleOverlay(candidates[i])) {
-        return true;
-      }
-    }
-    try {
-      if (document.querySelector('[popover]:popover-open')) {
-        return true;
-      }
-    } catch (e) {
-      // Ignore engines that do not support :popover-open.
-    }
-    return false;
-  }
-
-  function isNonEmptySearchInput(target) {
-    return (
-      Boolean(target) &&
-      target.tagName === 'INPUT' &&
-      typeof target.type === 'string' &&
-      target.type.toLowerCase() === 'search' &&
-      typeof target.value === 'string' &&
-      target.value.length > 0
-    );
-  }
-
-  function shouldIgnoreEscape(event) {
-    return (
-      event.key !== 'Escape' ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey ||
-      event.isComposing ||
-      event.repeat ||
-      event.keyCode === 229 ||
-      isNonEmptySearchInput(event.target)
-    );
-  }
-
-  let shouldIgnoreCaptureState = false;
-
-  window.addEventListener(
-    'keydown',
-    function(event) {
-      if (event.key === 'Escape') {
-        shouldIgnoreCaptureState =
-          hasOpenOverlay() || isNonEmptySearchInput(event.target);
-      }
-    },
-    {capture: true},
-  );
-
-  window.addEventListener('keydown', function(event) {
-    if (
-      shouldIgnoreEscape(event) ||
-      event.defaultPrevented ||
-      shouldIgnoreCaptureState
-    ) {
-      return;
-    }
-    const wasBlockedOnCapture = shouldIgnoreCaptureState;
-    queueMicrotask(function() {
-      if (event.defaultPrevented || wasBlockedOnCapture) {
-        return;
-      }
-      if (window.parent && window.parent !== window) {
-        window.parent.postMessage({'type': 'escapeKey'}, '*');
-      }
-    });
-  });
-})();</script><script data-bard-client-injected="true">(function() {
-  function normalizeSlug(str) {
-    try {
-      return str
-        .trim()
-        .toLowerCase()
-        .replace(/[^p{L}p{N}s_-]/gu, '')
-        .replace(/s+/g, '-');
-    } catch (e) {
-      return str
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9s_-]/g, '')
-        .replace(/s+/g, '-');
-    }
-  }
-
-  function findTargetElement(hash) {
-    if (!hash || hash === '#') {
-      return null;
-    }
-    const rawId = hash.startsWith('#') ? hash.slice(1) : hash;
-    let decodedId = rawId;
-    try {
-      decodedId = decodeURIComponent(rawId);
-    } catch (e) {
-      // Ignore URI malformed errors.
-    }
-
-    // 1. Direct ID match (raw and decoded).
-    let target = document.getElementById(rawId) || document.getElementById(decodedId);
-    if (target) {
-      return target;
-    }
-
-    // 2. Name attribute match (<a name="...">).
-    try {
-      if (typeof CSS !== 'undefined' && CSS.escape) {
-        target =
-          document.querySelector('[name="' + CSS.escape(rawId) + '"]') ||
-          document.querySelector('[name="' + CSS.escape(decodedId) + '"]');
-      } else {
-        const namedElements = document.getElementsByName(rawId);
-        if (namedElements && namedElements.length > 0) {
-          return namedElements[0];
-        }
-      }
-    } catch (e) {
-      // Ignore querySelector syntax errors.
-    }
-    if (target) {
-      return target;
-    }
-
-    // 3. Match heading text by slug (for Markdown TOCs where headings lack explicit IDs).
-    const targetSlug = normalizeSlug(decodedId);
-    if (targetSlug) {
-      for (const heading of document.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
-        if (normalizeSlug(heading.textContent || '') === targetSlug) {
-          return heading;
-        }
-      }
-    }
-
-    return null;
-  }
-
-  document.addEventListener('click', function(event) {
-    const target = event.target;
-    const anchor = target && typeof target.closest === 'function' ? target.closest('a') : null;
-    if (!anchor) {
-      return;
-    }
-
-    const href = anchor.getAttribute('href');
-    if (
-      !href ||
-      href.trim().toLowerCase().startsWith('javascript:') ||
-      anchor.hasAttribute('download')
-    ) {
-      return;
-    }
-
-    // Check if the link is an in-page hash / anchor link.
-    if (href.startsWith('#')) {
-      event.preventDefault();
-      const targetElement = findTargetElement(href);
-      if (targetElement) {
-        targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
-      }
-      return;
-    }
-
-    // Check if the URL has the same origin/pathname but with a hash.
-    try {
-      const url = new URL(anchor.href, window.location.href);
-      if (
-        url.hash &&
-        url.origin === window.location.origin &&
-        url.pathname === window.location.pathname
-      ) {
-        event.preventDefault();
-        const targetElement = findTargetElement(url.hash);
-        if (targetElement) {
-          targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
-        }
-        return;
-      }
-    } catch (e) {
-      // Fall through if URL parsing fails.
-    }
-
-    // For all external or full navigation links, prevent iframe-level navigation
-    // (which breaks in AGSA WebView or sandboxed iframes) and ensure they open
-    // safely in a new tab/window.
-    if (anchor.target !== '_blank') {
-      event.preventDefault();
-      window.open(anchor.href, '_blank', 'noopener,noreferrer');
-    }
-  }, {capture: true});
-})();</script><script data-bard-client-injected="true">(function(){'use strict';function a(){window.parent.postMessage({type:"interaction"},"*")}window.addEventListener("click",a,{capture:!0,passive:!0});window.addEventListener("touchstart",a,{capture:!0,passive:!0});window.addEventListener("keydown",a,{capture:!0,passive:!0});}).call(this);
-</script><script data-bard-client-injected="true">(function() {
-  const originalConsoleLog = console.log;
-  const originalConsoleError = console.error;
-
-    /**
-   * Normalizes an error event or a promise rejection reason into a structured error object.
-   * @param {*} errorEventOrReason The error object or reason.
-   * @return {object} Structured error data { message, name, stack }.
-   */
-  function getErrorObject(errorEventOrReason) {
-    if (errorEventOrReason instanceof Error) {
-      return {
-        message: errorEventOrReason.message,
-        name: errorEventOrReason.name,
-        stack: errorEventOrReason.stack,
-      };
-    }
-    // Fallback for non-Error objects.
-    try {
-      return {
-        message: JSON.stringify(errorEventOrReason),
-        name: 'UnknownErrorType',
-        stack: null,
-      };
-    } catch (e) {
-      return {
-        message: String(errorEventOrReason),
-        name: 'UnknownErrorTypeNonStringifiable',
-        stack: null,
-      };
-    }
-  }
-
-  /**
-   * Converts an array of arguments (from log/error) into a single string.
-   * Handles Error objects specially to include their message and stack.
-   * @param {Array<*>} args - Arguments passed to console methods.
-   * @return {string} A string representation of the arguments.
-   */
-  function stringifyArgs(args) {
-    return args
-      .map((arg) => {
-        if (arg instanceof Error) {
-          const {message, stack} = arg;
-          return `Error: ${message}${stack ? ('\nStack: ' + stack) : ''}`;
-        }
-        if (typeof arg === 'object' && arg !== null) {
-          try {
-            return JSON.stringify(arg);
-          } catch (error) {
-            return '[Circular Object]';
-          }
-        } else {
-          return String(arg);
-        }
-      })
-      .join(' ');
-  }
-
-  console.log = function(...args) {
-    const logString = stringifyArgs(args);
-    window.parent.postMessage({ type: 'log', message: logString }, '*');
-    originalConsoleLog.apply(console, args);
-  };
-
-  console.error = function(...args) {
-    let errorData;
-    if (args.length > 0 && args[0] instanceof Error) {
-      const err = args[0];
-      // If the first arg is an Error, capture its details.
-      errorData = {
-        type: 'error',
-        source: 'CONSOLE_ERROR',
-        ...getErrorObject(err),
-        rawArgsString: stringifyArgs(args.slice(1)),
-        timestamp: new Date().toISOString(),
-      };
-    } else {
-      // If not an Error object, treat all args as a general error message.
-      errorData = {
-        type: 'error',
-        source: 'CONSOLE_ERROR',
-        message: stringifyArgs(args),
-        name: 'ConsoleLoggedError',
-        stack: null,
-        timestamp: new Date().toISOString(),
-      };
-    }
-    window.parent.postMessage(errorData, '*');
-    originalConsoleError.apply(console, args);
-  };
-
-  // Listen for global unhandled synchronous errors.
-  window.addEventListener('error', function(event) {
-    const errorDetails = event.error ? getErrorObject(event.error) : {
-      message: event.message,
-      name: 'GlobalError',
-      stack: null,
-      filename: event.filename,
-      lineno: event.lineno,
-      colno: event.colno,
-    };
-
-    window.parent.postMessage({
-      type: 'error',
-      source: 'global',
-      ...errorDetails,
-      message: errorDetails.message || event.message,
-      timestamp: new Date().toISOString(),
-    }, '*');
-  });
-
-  // Listen for unhandled promise rejections (asynchronous errors).
-  window.addEventListener('unhandledrejection', function(event) {
-    const errorDetails = getErrorObject(event.reason);
-
-    window.parent.postMessage({
-      type: 'error',
-      source: 'unhandledrejection',
-      ...errorDetails,
-      message: errorDetails.message || 'Unhandled Promise Rejection',
-      timestamp: new Date().toISOString(),
-    }, '*');
-  });
-
-})();</script>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#ffffff">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="Biyahe Luzon">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230a0a0a'/%3E%3Cpath d='M18 44c0-10 14-6 14-18 0-6 4-10 14-10' fill='none' stroke='%23ffffff' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='18' cy='44' r='5' fill='%23ffffff'/%3E%3Ccircle cx='46' cy='16' r='5' fill='%23a3a3a3'/%3E%3C/svg%3E">
-  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Biyahe%20Luzon%20-%20Calculator%20ng%20Pamasahe%22%2C%22short_name%22%3A%22Biyahe%20Luzon%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23ffffff%22%2C%22theme_color%22%3A%22%230a0a0a%22%2C%22description%22%3A%22Madaling%20gamitin%20na%20Luzon-only%20calculator%20ng%20pamasahe%22%7D">
+<html lang="tl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Biyahe Luzon" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230a0a0a'/%3E%3Cpath d='M18 44c0-10 14-6 14-18 0-6 4-10 14-10' fill='none' stroke='%23ffffff' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='18' cy='44' r='5' fill='%23ffffff'/%3E%3Ccircle cx='46' cy='16' r='5' fill='%23a3a3a3'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Biyahe%20Luzon%20-%20Calculator%20ng%20Pamasahe%22%2C%22short_name%22%3A%22Biyahe%20Luzon%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23ffffff%22%2C%22theme_color%22%3A%22%230a0a0a%22%2C%22description%22%3A%22Madaling%20gamitin%20na%20Luzon-only%20calculator%20ng%20pamasahe%22%7D" />
   <title>Biyahe Luzon — Calculator ng Pamasahe</title>
   <style>
     /* =====================================================================
@@ -837,10 +74,12 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
     body {
       min-height: 100vh;
+      min-height: 100dvh;
       overflow-x: hidden;
       background: var(--bg);
       color: var(--ink);
-      padding-bottom: calc(146px + env(safe-area-inset-bottom));
+      padding-bottom: calc(174px + env(safe-area-inset-bottom));
+      touch-action: manipulation;
     }
 
     @media (min-width: 1024px) {
@@ -881,7 +120,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
       z-index: 50;
       background: var(--bg);
       border-bottom: 1px solid var(--border);
-      padding: 14px 0;
+      padding: calc(10px + env(safe-area-inset-top)) 0 10px;
     }
 
     .topbar-inner {
@@ -1191,7 +430,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
     .stop-ctrls { display: inline-flex; gap: 6px; }
     .ctrl-btn {
-      min-width: 40px; height: 40px;
+      min-width: 44px; height: 44px;
       padding: 0 8px;
       border-radius: 10px;
       border: 1px solid var(--border-strong);
@@ -1614,6 +853,128 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
     .hint { font-size: 14px; color: var(--muted); }
 
+
+    /* =====================================================================
+       MOBILE APP SCALING (320px – 639px · Easy for Seniors & Kids)
+       ===================================================================== */
+    .combo-backdrop {
+      display: none;
+    }
+
+    @media (max-width: 639px) {
+      .app-wrap { padding: 0 14px; }
+      main { padding-top: 16px; }
+      .col-stack { gap: 16px; }
+      .card { padding: 18px 16px; border-radius: 16px; }
+      .quote-card { padding: 20px 16px; border-radius: 16px; }
+
+      .brand-logo { width: 38px; height: 38px; border-radius: 10px; }
+      .brand-title { font-size: 17px; }
+      .brand-sub { font-size: 10px; }
+      .install-btn { min-height: 40px; padding: 0 12px; font-size: 13px; }
+
+      .step-head { gap: 10px; margin-bottom: 14px; padding-bottom: 12px; }
+      .step-title { font-size: 19px; }
+      .step-desc { font-size: 14.5px; }
+
+      .stop-card { padding: 13px; gap: 10px; }
+      .stop-role { font-size: 14.5px; }
+      .combo-trigger { min-height: 60px; padding: 10px 13px; }
+      .combo-main { font-size: 17px; }
+
+      /* Mobile bottom-sheet city picker: easy to search & tap with thumbs */
+      .combo-panel {
+        position: fixed;
+        left: 12px;
+        right: 12px;
+        bottom: calc(14px + env(safe-area-inset-bottom));
+        top: auto;
+        max-height: 78dvh;
+        display: flex;
+        flex-direction: column;
+        z-index: 120;
+        border-radius: 20px;
+        border: 2px solid var(--ink);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+      }
+      .combo-search-bar { padding: 14px; }
+      .combo-search-input { font-size: 17px; min-height: 32px; }
+      .combo-list { max-height: 52dvh; -webkit-overflow-scrolling: touch; padding: 8px; }
+      .combo-opt { min-height: 58px; padding: 12px 14px; }
+      .combo-opt-name { font-size: 16.5px; }
+      .combo-opt-reg { display: none; }
+
+      .combo-backdrop.show {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.45);
+        z-index: 110;
+      }
+
+      /* Stack custom coordinate inputs cleanly on narrow phones */
+      .coord-row { grid-template-columns: 1fr; gap: 10px; }
+
+      /* Clear, balanced trip-type toggle buttons on small phones */
+      .seg-btn {
+        min-height: 62px;
+        padding: 8px 10px;
+        font-size: 14.5px;
+        line-height: 1.2;
+        flex-direction: column;
+        gap: 4px !important;
+      }
+
+      /* Spacious KPI strip without cramped numbers */
+      .kpi-grid { gap: 8px; padding: 12px 10px; }
+      .kpi-lbl { font-size: 10px; gap: 4px; }
+      .kpi-val { font-size: 15.5px; }
+
+      .quote-amount { font-size: clamp(2.1rem, 11vw, 2.75rem); }
+      .quote-actions { gap: 8px; }
+      .btn { min-height: 54px; padding: 0 14px; font-size: 15.5px; }
+
+      table.bd { font-size: 14.5px; }
+      table.bd td:first-child { padding-right: 10px; word-break: break-word; }
+
+      .map-svg { height: auto; max-height: 290px; }
+
+      .mobile-bar {
+        left: 10px;
+        right: 10px;
+        bottom: calc(74px + env(safe-area-inset-bottom));
+        padding: 10px 14px;
+      }
+      .bnav-btn { min-height: 56px; font-size: 12.5px; }
+      .hist-card { padding: 16px; }
+    }
+
+    @media (max-width: 380px) {
+      .brand-sub { display: none; }
+      .install-btn span { font-size: 12.5px; }
+      .chip { min-height: 44px; padding: 0 13px; font-size: 14px; }
+    }
+
+    /* Simple mobile-friendly close button inside city picker */
+    .combo-mobile-close {
+      display: none;
+    }
+    @media (max-width: 639px) {
+      .combo-mobile-close {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 40px;
+        padding: 0 14px;
+        border-radius: var(--r-pill);
+        border: 1.5px solid var(--border-strong);
+        background: var(--bg);
+        color: var(--ink);
+        font-size: 13.5px;
+        font-weight: 700;
+        flex-shrink: 0;
+      }
+    }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
       .map-route-draw { stroke-dashoffset: 0 !important; }
@@ -1641,16 +1002,16 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
       <nav class="desktop-nav" aria-label="Pangunahing menu">
         <button id="navCalc" type="button" class="tab-btn active">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="3"></rect><path d="M8 6h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"></path></svg>
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 6h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg>
           <span>Kalkulahin</span>
         </button>
         <button id="navHistory" type="button" class="tab-btn">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l3 2"></path></svg>
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
           <span>Naka-save</span>
           <span id="historyBadge" class="count-pill">0</span>
         </button>
         <button id="navSettings" type="button" class="tab-btn">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path></svg>
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/></svg>
           <span>Settings</span>
         </button>
       </nav>
@@ -1696,119 +1057,35 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 <p class="step-desc">Pindutin ang kahon para maghanap at pumili ng lugar.</p>
               </div>
               <button id="reverseStopsBtn" type="button" class="btn btn-ghost btn-sm">
-                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 16-4-4 4-4"></path><path d="M3 12h18"></path><path d="m17 8 4 4-4 4"></path></svg>
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 16-4-4 4-4"/><path d="M3 12h18"/><path d="m17 8 4 4-4 4"/></svg>
                 <span>Baligtarin</span>
               </button>
             </div>
 
-            <div id="stopsList" class="stops-list">
-          <div class="stop-card " style="z-index:1;">
-            <div class="stop-top">
-              <div class="stop-badge-wrap">
-                <span class="stop-marker mk-pickup" aria-hidden="true">P</span>
-                <span class="stop-role">Saan Manggagaling (Pickup)</span>
-              </div>
-              <div class="stop-ctrls">
-                <button type="button" class="ctrl-btn" data-move-up="0" disabled="" title="Itaas" aria-label="Itaas ang Saan Manggagaling (Pickup)"><svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6"></path></svg></button>
-                <button type="button" class="ctrl-btn" data-move-dn="0" title="Ibaba" aria-label="Ibaba ang Saan Manggagaling (Pickup)"><svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
-                <button type="button" class="ctrl-btn del" data-del-stop="0" disabled="" title="Tanggalin" aria-label="Tanggalin ang Saan Manggagaling (Pickup)"><svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
-              </div>
-            </div>
-
-            <div class="combo" data-combo-root="0">
-              <button type="button" class="combo-trigger" data-combo-toggle="0" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="comboList_0" aria-label="Piliin ang Saan Manggagaling (Pickup)">
-                <span style="min-width:0;flex:1;">
-                  <span class="combo-main">San Jose del Monte</span>
-                  <span class="combo-sub">Bulacan · Central Luzon</span>
-                </span>
-                <svg class="combo-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
-              </button>
-
-              <div class="combo-panel hidden" id="comboPanel_0">
-                <div class="combo-search-bar">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#737373" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
-                  <input type="text" class="combo-search-input" id="comboSearch_0" data-combo-search="0" value="" placeholder="I-type ang lungsod o probinsya..." autocomplete="off" aria-label="Maghanap ng lugar sa Luzon">
-                  <button type="button" class="combo-clear hidden" id="comboClear_0" data-combo-clear="0" aria-label="Burahin">✕</button>
-                </div>
-                <div class="combo-meta">
-                  <span id="comboMeta_0">61 lugar sa Luzon</span>
-                  <span>Pindutin para piliin</span>
-                </div>
-                <ul class="combo-list" id="comboList_0" role="listbox" aria-label="Saan Manggagaling (Pickup) options"></ul>
-              </div>
-            </div>
-
-            <div class="stop-foot">
-              <span class="label-ic coord-ok"><svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>Valid na lugar sa Luzon</span>
-              <span class="mono">14.813, 121.046</span>
-            </div>
-          </div>
-        
-          <div class="stop-card " style="z-index:1;">
-            <div class="stop-top">
-              <div class="stop-badge-wrap">
-                <span class="stop-marker mk-dest" aria-hidden="true">D</span>
-                <span class="stop-role">Saan Pupunta (Destinasyon)</span>
-              </div>
-              <div class="stop-ctrls">
-                <button type="button" class="ctrl-btn" data-move-up="1" title="Itaas" aria-label="Itaas ang Saan Pupunta (Destinasyon)"><svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6"></path></svg></button>
-                <button type="button" class="ctrl-btn" data-move-dn="1" disabled="" title="Ibaba" aria-label="Ibaba ang Saan Pupunta (Destinasyon)"><svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
-                <button type="button" class="ctrl-btn del" data-del-stop="1" disabled="" title="Tanggalin" aria-label="Tanggalin ang Saan Pupunta (Destinasyon)"><svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
-              </div>
-            </div>
-
-            <div class="combo" data-combo-root="1">
-              <button type="button" class="combo-trigger" data-combo-toggle="1" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="comboList_1" aria-label="Piliin ang Saan Pupunta (Destinasyon)">
-                <span style="min-width:0;flex:1;">
-                  <span class="combo-main">Makati City</span>
-                  <span class="combo-sub">Metro Manila · NCR</span>
-                </span>
-                <svg class="combo-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
-              </button>
-
-              <div class="combo-panel hidden" id="comboPanel_1">
-                <div class="combo-search-bar">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#737373" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
-                  <input type="text" class="combo-search-input" id="comboSearch_1" data-combo-search="1" value="" placeholder="I-type ang lungsod o probinsya..." autocomplete="off" aria-label="Maghanap ng lugar sa Luzon">
-                  <button type="button" class="combo-clear hidden" id="comboClear_1" data-combo-clear="1" aria-label="Burahin">✕</button>
-                </div>
-                <div class="combo-meta">
-                  <span id="comboMeta_1">61 lugar sa Luzon</span>
-                  <span>Pindutin para piliin</span>
-                </div>
-                <ul class="combo-list" id="comboList_1" role="listbox" aria-label="Saan Pupunta (Destinasyon) options"></ul>
-              </div>
-            </div>
-
-            <div class="stop-foot">
-              <span class="label-ic coord-ok"><svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>Valid na lugar sa Luzon</span>
-              <span class="mono">14.550, 121.030</span>
-            </div>
-          </div>
-        </div>
+            <div id="stopsList" class="stops-list"></div>
 
             <div style="margin-top:14px;">
               <button id="addStopBtn" type="button" class="btn-add">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                 Magdagdag ng Stop sa Gitna
               </button>
             </div>
 
             <div style="margin-top:18px;">
               <div class="field-label label-ic" style="margin-bottom:8px;">
-                <svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                <svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
                 <span>Mabilisang Piliin (Destinasyon):</span>
               </div>
-              <div id="quickDestChips" class="chip-group"><button type="button" data-quick-id="manila" class="chip ">Manila</button><button type="button" data-quick-id="baguio" class="chip ">Baguio</button><button type="button" data-quick-id="clark" class="chip ">Clark</button><button type="button" data-quick-id="subic" class="chip ">Subic</button><button type="button" data-quick-id="tagaytay" class="chip ">Tagaytay</button><button type="button" data-quick-id="batangas" class="chip ">Batangas</button><button type="button" data-quick-id="legazpi" class="chip ">Bicol</button></div>
+              <div id="quickDestChips" class="chip-group"></div>
             </div>
 
             <details class="sandbox">
               <summary>
                 <span class="label-ic">
-                  <svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>
+                  <svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
                   <span>Advance: Subukan ang Coordinates (Luzon-only check)</span>
                 </span>
-                <svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                <svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
               </summary>
               <div class="soft-box" style="margin-top:10px; display:flex; flex-direction:column; gap:12px;">
                 <div class="chip-group" style="align-items:center;">
@@ -1818,8 +1095,8 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                   <button type="button" data-test-city="Davao City" class="chip danger">Davao</button>
                 </div>
                 <div class="coord-row">
-                  <input id="customLat" type="number" step="0.0001" class="input" placeholder="Latitude (10.293)" aria-label="Custom Latitude">
-                  <input id="customLng" type="number" step="0.0001" class="input" placeholder="Longitude (123.902)" aria-label="Custom Longitude">
+                  <input id="customLat" type="number" inputmode="decimal" step="0.0001" class="input" placeholder="Latitude (10.293)" aria-label="Custom Latitude" />
+                  <input id="customLng" type="number" inputmode="decimal" step="0.0001" class="input" placeholder="Longitude (123.902)" aria-label="Custom Longitude" />
                   <button id="applyCustomCoord" type="button" class="btn btn-accent">Ilagay</button>
                 </div>
               </div>
@@ -1840,11 +1117,11 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
               <div class="field-label">Uri ng Biyahe</div>
               <div class="seg-wrap">
                 <button id="btnOneWay" type="button" class="seg-btn active" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;">
-                  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+                  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
                   <span>Isang Biyahe (1×)</span>
                 </button>
                 <button id="btnRoundTrip" type="button" class="seg-btn" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;">
-                  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m17 2 4 4-4 4"></path><path d="M3 11v-1a4 4 0 0 1 4-4h14"></path><path d="m7 22-4-4 4-4"></path><path d="M21 13v1a4 4 0 0 1-4 4H3"></path></svg>
+                  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
                   <span>Balikan (2×)</span>
                 </button>
               </div>
@@ -1854,12 +1131,12 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             <div class="soft-box">
               <div class="row-between" style="margin-bottom:8px;">
                 <span class="label-ic" style="font-size:15px; font-weight:700; color:var(--ink);">
-                  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19 8 5"></path><path d="M16 5l4 14"></path><path d="M12 6v2"></path><path d="M12 11v2"></path><path d="M12 16v2"></path></svg>
+                  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19 8 5"/><path d="M16 5l4 14"/><path d="M12 6v2"/><path d="M12 11v2"/><path d="M12 16v2"/></svg>
                   <span>Expressway / Toll na Dadaan</span>
                 </span>
-                <span class="badge" id="tollCountBadge">1 na-detect</span>
+                <span class="badge" id="tollCountBadge">0 na-detect</span>
               </div>
-              <div id="suggestedTollsWrap" class="chip-group"><span class="chip toll">NLEX</span></div>
+              <div id="suggestedTollsWrap" class="chip-group"></div>
               <p class="hint" style="margin-top:8px;">Ilagay sa ibaba ang tamang halaga ng Toll / RFID (₱).</p>
             </div>
 
@@ -1867,62 +1144,62 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             <div class="fee-grid">
               <div>
                 <label class="field-label label-ic" for="driverFeeInput">
-                  <svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M20 21a8 8 0 0 0-16 0"></path></svg>
+                  <svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
                   <span>Bayad sa Driver (Driver Fee)</span>
                 </label>
                 <div class="input-prefix-wrap">
                   <span class="input-prefix">₱</span>
-                  <input id="driverFeeInput" type="number" min="0" step="10" class="input">
+                  <input id="driverFeeInput" type="number" inputmode="decimal" min="0" step="10" class="input" />
                 </div>
               </div>
               <div>
                 <label class="field-label label-ic" for="tollFeeInput">
-                  <svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path><path d="M13 5v2"></path><path d="M13 17v2"></path><path d="M13 11v2"></path></svg>
+                  <svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>
                   <span>Toll / RFID</span>
                 </label>
                 <div class="input-prefix-wrap">
                   <span class="input-prefix">₱</span>
-                  <input id="tollFeeInput" type="number" min="0" step="10" class="input">
+                  <input id="tollFeeInput" type="number" inputmode="decimal" min="0" step="10" class="input" />
                 </div>
               </div>
               <div>
                 <label class="field-label label-ic" for="parkingFeeInput">
-                  <svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><path d="M9 17V7h4a3 3 0 0 1 0 6H9"></path></svg>
+                  <svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/></svg>
                   <span>Parking / Entry Fee</span>
                 </label>
                 <div class="input-prefix-wrap">
                   <span class="input-prefix">₱</span>
-                  <input id="parkingFeeInput" type="number" min="0" step="10" class="input">
+                  <input id="parkingFeeInput" type="number" inputmode="decimal" min="0" step="10" class="input" />
                 </div>
               </div>
               <div>
                 <label class="field-label label-ic" for="helperFeeInput">
-                  <svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                  <svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                   <span>Bayad sa Helper</span>
                 </label>
                 <div class="input-prefix-wrap">
                   <span class="input-prefix">₱</span>
-                  <input id="helperFeeInput" type="number" min="0" step="10" class="input">
+                  <input id="helperFeeInput" type="number" inputmode="decimal" min="0" step="10" class="input" />
                 </div>
               </div>
               <div>
                 <label class="field-label label-ic" for="permitFeeInput">
-                  <svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"></path><path d="M14 2v6h6"></path><path d="M9 15h6"></path><path d="M9 11h2"></path></svg>
+                  <svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M9 15h6"/><path d="M9 11h2"/></svg>
                   <span>Special Permits</span>
                 </label>
                 <div class="input-prefix-wrap">
                   <span class="input-prefix">₱</span>
-                  <input id="permitFeeInput" type="number" min="0" step="10" class="input">
+                  <input id="permitFeeInput" type="number" inputmode="decimal" min="0" step="10" class="input" />
                 </div>
               </div>
               <div id="ferryFeeWrap" class="ferry-box hidden">
                 <label class="field-label label-ic" for="ferryFeeInput">
-                  <svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1 .6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"></path><path d="M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.9.94 5.34 2.81 7.76"></path><path d="M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6"></path><path d="M12 10v4"></path><path d="M12 2v3"></path></svg>
+                  <svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1 .6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.9.94 5.34 2.81 7.76"/><path d="M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6"/><path d="M12 10v4"/><path d="M12 2v3"/></svg>
                   <span>Ferry Fee (Bangko/RoRo)</span>
                 </label>
                 <div class="input-prefix-wrap">
                   <span class="input-prefix" style="color:var(--accent-ink);">₱</span>
-                  <input id="ferryFeeInput" type="number" min="0" step="50" class="input">
+                  <input id="ferryFeeInput" type="number" inputmode="decimal" min="0" step="50" class="input" />
                 </div>
               </div>
             </div>
@@ -1931,13 +1208,13 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             <div class="soft-box">
               <div class="row-between">
                 <label for="overrideToggle" style="font-size:15px; font-weight:700; display:flex; align-items:center; gap:10px; cursor:pointer;">
-                  <input id="overrideToggle" type="checkbox" style="width:22px; height:22px; accent-color:#0a0a0a;">
+                  <input id="overrideToggle" type="checkbox" style="width:22px; height:22px; accent-color:#0a0a0a;" />
                   Ilagay mismo ang kilometro (one-way)
                 </label>
-                <span id="autoDistBadge" class="hint mono">Auto: 37.5 km</span>
+                <span id="autoDistBadge" class="hint mono">Auto: -- km</span>
               </div>
               <div id="overrideInputWrap" class="hidden" style="margin-top:12px; display:flex; align-items:center; gap:10px;">
-                <input id="manualDistInput" type="number" min="1" step="0.1" class="input" placeholder="Halimbawa: 45" aria-label="Manual one-way distance in kilometers">
+                <input id="manualDistInput" type="number" inputmode="decimal" min="1" step="0.1" class="input" placeholder="Halimbawa: 45" aria-label="Manual one-way distance in kilometers" />
                 <span class="hint" style="white-space:nowrap; font-weight:800;">km (1×)</span>
               </div>
             </div>
@@ -1954,55 +1231,37 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
               <span id="routeSourceBadge" class="badge badge-ok">Valid Luzon</span>
             </div>
 
-            <div class="quote-amount" id="grandTotal">₱3,724.58</div>
-            <div class="quote-route" id="routeLabelSummary">San Jose del Monte, Bulacan → Makati City, Metro Manila</div>
+            <div class="quote-amount" id="grandTotal">₱0.00</div>
+            <div class="quote-route" id="routeLabelSummary">—</div>
 
             <div class="quote-actions">
               <button id="copyQuoteBtn" type="button" class="btn btn-ghost">
-                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
                 <span id="copyBtnText">Kopyahin</span>
               </button>
               <button id="saveHistoryBtn" type="button" class="btn btn-accent">
-                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"></path></svg>
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"/></svg>
                 <span id="saveBtnText">I-save</span>
               </button>
             </div>
 
             <div class="kpi-grid">
               <div>
-                <div class="kpi-lbl"><svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="3"></circle><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"></path><circle cx="18" cy="5" r="3"></circle></svg>Layo</div>
-                <div class="kpi-val" id="metricDist">37.5 km</div>
+                <div class="kpi-lbl"><svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>Layo</div>
+                <div class="kpi-val" id="metricDist">0 km</div>
               </div>
               <div>
-                <div class="kpi-lbl"><svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 22h12"></path><path d="M4 9h10"></path><path d="M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"></path><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2a2 2 0 0 0 2-2V9.83a2 2 0 0 0-.59-1.42L18 5"></path></svg>Diesel</div>
-                <div class="kpi-val" id="metricLiters">4.17 L</div>
+                <div class="kpi-lbl"><svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 22h12"/><path d="M4 9h10"/><path d="M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2a2 2 0 0 0 2-2V9.83a2 2 0 0 0-.59-1.42L18 5"/></svg>Diesel</div>
+                <div class="kpi-val" id="metricLiters">0.00 L</div>
               </div>
               <div>
-                <div class="kpi-lbl"><svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 14 4-4"></path><path d="M3.34 19a10 10 0 1 1 17.32 0"></path></svg>Bawat km</div>
-                <div class="kpi-val" id="metricCostPerKm">₱99.32</div>
+                <div class="kpi-lbl"><svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>Bawat km</div>
+                <div class="kpi-val" id="metricCostPerKm">₱0.00</div>
               </div>
             </div>
 
             <table class="bd" aria-label="Detalye ng bayarin">
-              <tbody id="breakdownRows">
-        <tr><td>Diesel (4.17 L × ₱79.00)</td><td>₱329.17</td></tr>
-      
-        <tr><td>Diesel Buffer (10%)</td><td>₱32.92</td></tr>
-      
-        <tr><td>Singil sa Layo (37.5 km × ₱15)</td><td>₱562.50</td></tr>
-      
-        <tr><td>Bayad sa Driver</td><td>₱2,800.00</td></tr>
-      
-        <tr><td>Toll / RFID (NLEX)</td><td>₱0.00</td></tr>
-      
-        <tr><td>Parking / Entry Fee</td><td>₱0.00</td></tr>
-      
-        <tr><td>Bayad sa Helper</td><td>₱0.00</td></tr>
-      
-        <tr><td>Special Permits</td><td>₱0.00</td></tr>
-      
-        <tr class="total-row"><td>Kabuuang Total</td><td>₱3,724.58</td></tr>
-      </tbody>
+              <tbody id="breakdownRows"></tbody>
             </table>
           </div>
 
@@ -2010,50 +1269,20 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
           <div class="card">
             <div class="row-between">
               <h2 class="step-title label-ic" style="font-size:18px;">
-                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon><line x1="9" x2="9" y1="3" y2="18"></line><line x1="15" x2="15" y1="6" y2="21"></line></svg>
+                <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></svg>
                 <span>Mapa ng Ruta (Luzon)</span>
               </h2>
               <span class="badge" id="tripTypeLabel">Isang Biyahe (1×)</span>
             </div>
             <div class="map-shell" aria-label="Offline Luzon route map">
-              <svg id="luzonMapSvg" class="map-svg" viewBox="0 0 420 460" role="img" aria-label="Mapa ng Luzon">
-        <polygon points="94.6,38.3 234,38.3 244.3,136.5 192.8,211.9 220.3,263.2 264.9,302.4 309.6,320.4 374.8,344.6 355.6,412.1 311.6,415.7 282.1,386.8 244.3,363.9 172.2,347.6 103.5,345.8 101.5,305.4 87.8,299.3 62.3,271 45.2,202.9 78.1,160.7 80.9,100.4" fill="#ffffff" stroke="#d4d4d4" stroke-width="1.6" stroke-linejoin="round"></polygon>
-        <text x="137.9" y="100.4" text-anchor="middle" font-size="10" font-weight="800" letter-spacing="0.06em" fill="#a3a3a3">NORTH LUZON</text><text x="126.2" y="233" text-anchor="middle" font-size="10" font-weight="800" letter-spacing="0.06em" fill="#a3a3a3">CENTRAL LUZON</text><text x="158.5" y="320.4" text-anchor="middle" font-size="10" font-weight="800" letter-spacing="0.06em" fill="#a3a3a3">CALABARZON</text><text x="297.9" y="362.7" text-anchor="middle" font-size="10" font-weight="800" letter-spacing="0.06em" fill="#a3a3a3">BICOL</text>
-        
-          <path d="M 137.6 271.4 L 136.5 287.3" fill="none" stroke="rgba(10,10,10,0.12)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"></path>
-          <path class="map-route-draw" pathLength="1" d="M 137.6 271.4 L 136.5 287.3" fill="none" stroke="#0a0a0a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
-        
-        
-          <g>
-            <circle cx="137.6" cy="271.4" r="11.5" fill="#0a0a0a" stroke="#0a0a0a" stroke-width="2"></circle>
-            <text x="137.6" y="275.4" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">P</text>
-            <rect x="151.6" y="260.4" width="103.60000000000001" height="22" rx="7" fill="#ffffff" stroke="#d4d4d4" stroke-width="1.2"></rect>
-            <text x="158.6" y="275.4" text-anchor="start" font-size="11" font-weight="700" fill="#0a0a0a">San Jose del …</text>
-          </g>
-        
-          <g>
-            <circle cx="136.5" cy="287.3" r="11.5" fill="#ffffff" stroke="#0a0a0a" stroke-width="2"></circle>
-            <text x="136.5" y="291.3" text-anchor="middle" font-size="11" font-weight="800" fill="#0a0a0a">D</text>
-            <rect x="150.5" y="276.3" width="84.4" height="22" rx="7" fill="#ffffff" stroke="#d4d4d4" stroke-width="1.2"></rect>
-            <text x="157.5" y="291.3" text-anchor="start" font-size="11" font-weight="700" fill="#0a0a0a">Makati City</text>
-          </g>
-        
-      </svg>
+              <svg id="luzonMapSvg" class="map-svg" viewBox="0 0 420 460" role="img" aria-label="Mapa ng Luzon"></svg>
             </div>
             <div style="margin-top:16px;">
               <div class="row-between">
                 <span class="field-label" style="margin:0;">Mga Yugto ng Biyahe (One-Way)</span>
                 <span class="hint mono" id="metricRatePerKm">₱15.00 / km</span>
               </div>
-              <div id="legsList" class="legs-list">
-            <div class="leg-card">
-              <div style="min-width:0;">
-                <strong>1. San Jose del Monte → Makati City</strong>
-                <div class="leg-tolls">NLEX</div>
-              </div>
-              <strong class="mono" style="white-space:nowrap;">37.5 km</strong>
-            </div>
-          </div>
+              <div id="legsList" class="legs-list"></div>
             </div>
           </div>
         </div>
@@ -2068,15 +1297,11 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
           <p class="step-desc">Hanggang 30 biyahe ang pwedeng i-save sa device na ito (offline).</p>
         </div>
         <button id="clearHistoryBtn" type="button" class="btn btn-danger btn-sm hidden">
-          <svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
+          <svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
           <span>Burahin Lahat</span>
         </button>
       </div>
-      <div id="historyContainer" class="col-stack" style="gap:12px;"><div class="card" style="text-align:center; padding:46px 20px; border-style:dashed; display:flex; flex-direction:column; align-items:center; gap:8px;">
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="color:var(--subtle);" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"></path></svg>
-          <strong style="font-size:18px;">Wala pang naka-save na biyahe.</strong>
-          <p class="hint">Pindutin ang <b>I-save</b> sa Kalkulahin para itabi dito.</p>
-        </div></div>
+      <div id="historyContainer" class="col-stack" style="gap:12px;"></div>
     </section>
 
     <!-- ==================== SETTINGS VIEW ==================== -->
@@ -2091,19 +1316,19 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
           <div class="field-label">Piliin ang Uri ng Sasakyan (km/L)</div>
           <div class="preset-grid">
             <button type="button" data-veh-kml="12" class="preset-card">
-              <div class="preset-top"><svg class="ic-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path><circle cx="7" cy="17" r="2"></circle><path d="M9 17h6"></path><circle cx="17" cy="17" r="2"></circle></svg></div>
+              <div class="preset-top"><svg class="ic-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg></div>
               <strong>Sedan</strong><span>12 km/L</span>
             </button>
             <button type="button" data-veh-kml="10" class="preset-card">
-              <div class="preset-top"><svg class="ic-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"></path><path d="M15 18H9"></path><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"></path><circle cx="17" cy="18" r="2"></circle><circle cx="7" cy="18" r="2"></circle></svg></div>
+              <div class="preset-top"><svg class="ic-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg></div>
               <strong>Van</strong><span>10 km/L</span>
             </button>
-            <button type="button" data-veh-kml="9" class="preset-card active">
-              <div class="preset-top"><svg class="ic-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17h4V5H2v12h3"></path><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1"></path><circle cx="7.5" cy="17.5" r="2.5"></circle><circle cx="17.5" cy="17.5" r="2.5"></circle></svg></div>
+            <button type="button" data-veh-kml="9" class="preset-card">
+              <div class="preset-top"><svg class="ic-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg></div>
               <strong>L300</strong><span>9 km/L</span>
             </button>
             <button type="button" data-veh-kml="5" class="preset-card">
-              <div class="preset-top"><svg class="ic-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17h12V4H2z"></path><path d="M14 8h4l3 4v5h-7z"></path><circle cx="6.5" cy="17.5" r="2.5"></circle><circle cx="17.5" cy="17.5" r="2.5"></circle></svg></div>
+              <div class="preset-top"><svg class="ic-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17h12V4H2z"/><path d="M14 8h4l3 4v5h-7z"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg></div>
               <strong>Wing Van</strong><span>5 km/L</span>
             </button>
           </div>
@@ -2112,23 +1337,23 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         <div class="settings-grid">
           <div>
             <label class="field-label" for="setDieselPrice">Presyo ng Diesel (₱ bawat Litro)</label>
-            <input id="setDieselPrice" type="number" min="1" step="0.01" class="input">
+            <input id="setDieselPrice" type="number" inputmode="decimal" min="1" step="0.01" class="input" />
           </div>
           <div>
             <label class="field-label" for="setKmPerLiter">Konsumo ng Sasakyan (km bawat Litro)</label>
-            <input id="setKmPerLiter" type="number" min="0.5" step="0.1" class="input">
+            <input id="setKmPerLiter" type="number" inputmode="decimal" min="0.5" step="0.1" class="input" />
           </div>
           <div>
             <label class="field-label" for="setDistanceRate">Singil bawat km (₱ / km)</label>
-            <input id="setDistanceRate" type="number" min="0" step="0.5" class="input">
+            <input id="setDistanceRate" type="number" inputmode="decimal" min="0" step="0.5" class="input" />
           </div>
           <div>
             <label class="field-label" for="setBufferPct">Diesel Buffer (0 – 50%)</label>
-            <input id="setBufferPct" type="number" min="0" max="50" step="1" class="input">
+            <input id="setBufferPct" type="number" inputmode="decimal" min="0" max="50" step="1" class="input" />
           </div>
           <div>
             <label class="field-label" for="setDefaultDriver">Default na Bayad sa Driver (₱)</label>
-            <input id="setDefaultDriver" type="number" min="0" step="50" class="input">
+            <input id="setDefaultDriver" type="number" inputmode="decimal" min="0" step="50" class="input" />
           </div>
         </div>
 
@@ -2138,18 +1363,18 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             <p class="hint" style="margin-top:3px;">Kapag naka-on, papayagan ang Puerto Princesa (Palawan) at lalabas ang Ferry Fee.</p>
           </div>
           <label class="switch" aria-label="Isama ang MIMAROPA at Ferry">
-            <input id="setMimaropaToggle" type="checkbox">
+            <input id="setMimaropaToggle" type="checkbox" />
             <span class="switch-track"></span>
           </label>
         </div>
 
         <div class="row-between" style="padding-top:4px;">
           <button id="resetSettingsBtn" type="button" class="btn btn-ghost">
-            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
             <span>Ibalik sa Default</span>
           </button>
           <button id="saveSettingsBtn" type="button" class="btn btn-accent">
-            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
             <span>I-save ang Settings</span>
           </button>
         </div>
@@ -2159,11 +1384,11 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         <h2 class="step-title" style="font-size:18px; margin-bottom:12px;">Mga Sakop na Lugar (Offline)</h2>
         <div class="settings-grid">
           <div style="background:var(--surface); border:1px solid var(--border-strong); border-radius:14px; padding:14px 16px; font-size:15px;">
-            <strong class="label-ic" style="color:var(--ink); margin-bottom:4px;"><svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg><span>Kasama (Luzon)</span></strong>
+            <strong class="label-ic" style="color:var(--ink); margin-bottom:4px;"><svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><span>Kasama (Luzon)</span></strong>
             <p style="color:var(--ink-2);">NCR / Metro Manila, CAR, Ilocos, Cagayan Valley, Central Luzon, CALABARZON, at Bicol Region.</p>
           </div>
           <div style="background:var(--danger-soft); border:1px solid var(--danger-line); border-radius:14px; padding:14px 16px; font-size:15px;">
-            <strong class="label-ic" style="color:var(--danger-ink); margin-bottom:4px;"><svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path></svg><span>Hindi Kasama</span></strong>
+            <strong class="label-ic" style="color:var(--danger-ink); margin-bottom:4px;"><svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg><span>Hindi Kasama</span></strong>
             <p style="color:#7f1d1d;">Visayas, Mindanao, at ibang bansa. Optional lang ang MIMAROPA para sa ferry trips.</p>
           </div>
         </div>
@@ -2174,33 +1399,33 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
   <!-- MOBILE STICKY TOTAL BAR -->
   <div id="mobileSummaryBar" class="mobile-bar" role="region" aria-label="Kabuuang total">
     <div style="min-width:0;">
-      <div style="font-size:12px; color:var(--muted); font-weight:700;" id="mobileSummarySub">Isang Biyahe (1×) · 37.5 km</div>
-      <div style="font-size:22px; font-weight:900; line-height:1.1; color:var(--ink);" class="tabular" id="mobileSummaryTotal">₱3,724.58</div>
+      <div style="font-size:12px; color:var(--muted); font-weight:700;" id="mobileSummarySub">Isang Biyahe · 0 km</div>
+      <div style="font-size:22px; font-weight:900; line-height:1.1; color:var(--ink);" class="tabular" id="mobileSummaryTotal">₱0.00</div>
     </div>
     <button id="jumpToResultBtn" type="button" class="btn btn-accent btn-sm">
       <span>Tingnan</span>
-      <svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"></path><path d="m19 12-7 7-7-7"></path></svg>
+      <svg class="ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
     </button>
   </div>
 
   <!-- MOBILE BOTTOM NAV -->
   <nav class="bottom-nav" aria-label="Menu sa cellphone">
     <button id="bnavCalc" type="button" class="bnav-btn active">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="3"></rect><path d="M8 6h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"></path></svg>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 6h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg>
       <span>Kalkulahin</span>
     </button>
     <button id="bnavHistory" type="button" class="bnav-btn">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l3 2"></path></svg>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
       <span>Naka-save (<span id="mobileHistoryBadge">0</span>)</span>
     </button>
     <button id="bnavSettings" type="button" class="bnav-btn">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"></path></svg>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
       <span>Settings</span>
     </button>
   </nav>
 
   <!-- INSTALL / DOWNLOAD MODAL -->
-  <div id="installModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="installTitle">
+  <div id="installModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="installTitle">
     <div class="modal">
       <div class="row-between">
         <h3 id="installTitle" style="font-size:20px; font-weight:800;">I-save o Gawing App</h3>
@@ -2210,7 +1435,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         Gagana ito kahit <strong style="color:var(--ink);">walang internet</strong> kapag na-save na sa cellphone o computer.
       </p>
       <button id="downloadHtmlBtn" type="button" class="btn btn-accent" style="width:100%;">
-        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M5 21h14"></path></svg>
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
         <span>I-download bilang index.html</span>
       </button>
       <div class="step-card">
@@ -2223,6 +1448,9 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
       </div>
     </div>
   </div>
+
+  <!-- MOBILE COMBO BACKDROP -->
+  <div id="comboBackdrop" class="combo-backdrop" aria-hidden="true"></div>
 
   <!-- TOAST -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
@@ -2554,9 +1782,15 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
       return CITIES.filter(c => c.group === 'luzon' || (state.settings.includeMimaropa && c.group === 'mimaropa'));
     }
 
+    function syncComboBackdrop() {
+      const bd = document.getElementById('comboBackdrop');
+      if (bd) bd.classList.toggle('show', openComboIndex !== null);
+    }
+
     function closeAllCombos() {
       if (openComboIndex === null) return;
       openComboIndex = null; comboSearchQuery = ''; comboActiveIndex = -1;
+      syncComboBackdrop();
     }
 
     function matchesCity(city, rawQuery) {
@@ -2620,6 +1854,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
           if (city) {
             state.stops[i] = city;
             openComboIndex = null; comboSearchQuery = ''; comboActiveIndex = -1;
+            syncComboBackdrop();
             renderStopsBuilder(); renderQuickChips(); recalculate();
           }
         });
@@ -2685,6 +1920,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                     autocomplete="off"
                     aria-label="Maghanap ng lugar sa Luzon" />
                   <button type="button" class="combo-clear ${isOpen && comboSearchQuery ? '' : 'hidden'}" id="comboClear_${idx}" data-combo-clear="${idx}" aria-label="Burahin">✕</button>
+                  <button type="button" class="combo-mobile-close" data-combo-close="${idx}">Isara</button>
                 </div>
                 <div class="combo-meta">
                   <span id="comboMeta_${idx}">${availableCities.length} lugar sa Luzon</span>
@@ -2702,7 +1938,12 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         `;
       }).join('');
 
+      syncComboBackdrop();
       if (openComboIndex !== null && state.stops[openComboIndex]) renderComboOptions(openComboIndex, availableCities);
+
+      wrap.querySelectorAll('button[data-combo-close]').forEach(btn => {
+        btn.addEventListener('click', (e) => { e.stopPropagation(); closeAllCombos(); renderStopsBuilder(); });
+      });
 
       wrap.querySelectorAll('button[data-combo-toggle]').forEach(btn => {
         btn.addEventListener('click', (e) => {
@@ -3064,6 +2305,10 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     }
 
     function wireEvents() {
+      document.getElementById('comboBackdrop').addEventListener('click', () => {
+        closeAllCombos(); renderStopsBuilder();
+      });
+
       document.addEventListener('click', (e) => {
         if (openComboIndex !== null && !e.target.closest('.combo')) {
           closeAllCombos(); renderStopsBuilder();
@@ -3072,9 +2317,13 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
       document.addEventListener('keydown', (e) => {
         const modal = document.getElementById('installModal');
-        if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
-          modal.classList.add('hidden');
-          document.getElementById('openInstallBtn').focus();
+        if (e.key === 'Escape') {
+          if (!modal.classList.contains('hidden')) {
+            modal.classList.add('hidden');
+            document.getElementById('openInstallBtn').focus();
+          } else if (openComboIndex !== null) {
+            closeAllCombos(); renderStopsBuilder();
+          }
         }
       });
 
@@ -3268,5 +2517,5 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
       recalculate();
     });
   </script>
-
-</body></html>
+</body>
+</html>
